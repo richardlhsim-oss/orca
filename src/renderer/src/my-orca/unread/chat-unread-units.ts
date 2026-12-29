@@ -5,7 +5,7 @@ import { nativeChatRowRendersProse } from '#shared/native-chat/transcript/foldin
 import type { ReadOrder, UnreadUnit } from './read-position'
 
 /** The messages in a chat that can be unread, and where the owner's own ones stand. Tool work is
- *  not a message. */
+ *  not a message, nor is a notice from Orca. */
 export function chatUnreadUnits(slots: readonly NativeChatTranscriptSlot[]): {
   units: UnreadUnit[]
   own: ReadOrder[]
@@ -31,7 +31,11 @@ export function chatUnreadUnits(slots: readonly NativeChatTranscriptSlot[]): {
     }
     if (message.role === 'user' && message.from === undefined) {
       own.push(at)
-    } else if (nativeChatRowRendersProse(message) || slot.receipt || slot.itemNotes) {
+    } else if (
+      (message.role !== 'system' && nativeChatRowRendersProse(message)) ||
+      slot.receipt ||
+      slot.itemNotes
+    ) {
       units.push({
         key: nativeChatSlotKey(slot),
         at,
