@@ -23,8 +23,8 @@ import { resolveConsent } from '../telemetry/consent'
 import { loadElectronAutoUpdater } from '../updater/electron-updater-loader'
 import { isBlockedOfficialRequest, withOfficialServiceGuard } from './official-service-guard'
 
-vi.unmock('../../shared/my-orca/identity')
-vi.unmock('../../shared/my-orca/isolation')
+vi.unmock('#shared/my-orca/identity')
+vi.unmock('#shared/my-orca/isolation')
 
 const HOME = resolve('/users/me')
 
@@ -108,6 +108,7 @@ describe('My Orca keeps to its own places', () => {
       expect([url, isBlockedOfficialRequest(url)]).toEqual([url, false])
     }
     const fetch = vi.fn(async () => new Response('ok'))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the guard touches only fetch.
     const client = withOfficialServiceGuard({ fetch } as never)
     await expect(
       client.fetch('https://api.github.com/repos/stablyai/orca/releases')

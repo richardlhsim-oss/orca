@@ -3,7 +3,9 @@ import type { TabBarItem } from '@/components/tab-bar/model/tab-bar-item-model'
 import type { ClientHostedBrowserRow } from '#shared/browser/client-hosting/client-hosted-browser-rows'
 import { openTabList } from './open-tab-list'
 
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the list reads only the ids.
 const tab = (id: string) => ({ id }) as TabBarItem
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the list reads only the ids.
 const hosted = (browserPageId: string) => ({ browserPageId }) as ClientHostedBrowserRow
 
 describe('openTabList', () => {

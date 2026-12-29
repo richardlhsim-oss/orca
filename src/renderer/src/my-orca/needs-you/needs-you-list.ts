@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import type { Bot } from '#shared/bot-types'
 import { botItemActivityAt, type BotItem, type BotItemEvent } from '#shared/bots/items/bot-items'
 import { botItemQuestionEvent } from '#shared/bots/items/bot-item-question-view'
@@ -14,7 +15,6 @@ export type NeedsYouRow = {
 export type CollapsedItems = Readonly<Record<string, string>>
 
 const KEPT_COLLAPSED = 500
-const TITLE_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 export function needsYouRows(items: readonly BotItem[], botOf: (item: BotItem) => Bot) {
   return items
@@ -30,9 +30,10 @@ export function sortNeedsYou(
   const recent = (left: NeedsYouRow, right: NeedsYouRow): number =>
     botItemActivityAt(right.item, now) - botItemActivityAt(left.item, now) ||
     right.item.number - left.item.number
+  const titles = new Intl.Collator(getIntlLocale(), { numeric: true, sensitivity: 'base' })
   return rows.toSorted((left, right) =>
     sort === 'title'
-      ? TITLE_ORDER.compare(left.item.title, right.item.title) || recent(left, right)
+      ? titles.compare(left.item.title, right.item.title) || recent(left, right)
       : recent(left, right)
   )
 }

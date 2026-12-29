@@ -12,6 +12,7 @@ import {
   withCollapsed
 } from './needs-you-list'
 
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the list reads only a bot's id and host.
 const bot = { id: 'bot-a', hostId: 'local' } as Bot
 const ask = (eventId: string, text = 'Which one?') => ({ eventId, text })
 const needing = (number: number, fields: Partial<BotItem> = {}): BotItem =>

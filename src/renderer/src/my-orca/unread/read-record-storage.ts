@@ -1,3 +1,4 @@
+import { isPlainRecord } from '#shared/validation/plain-record'
 import type { ReadRecord } from './read-position'
 
 const PREFIX = 'my-orca.read:'
@@ -6,10 +7,10 @@ const KEPT_CHATS = 1000
 type StoredRecord = { through: [number, number]; seen: string[]; savedAt: number }
 
 function isStoredRecord(value: unknown): value is StoredRecord {
-  if (typeof value !== 'object' || value === null) {
+  if (!isPlainRecord(value)) {
     return false
   }
-  const { through, seen, savedAt } = value as Partial<StoredRecord>
+  const { through, seen, savedAt } = value
   return (
     Array.isArray(through) &&
     through.length === 2 &&

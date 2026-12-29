@@ -26,7 +26,13 @@ const TREES = [
 const IMPORT = /\b(?:from|import|require)\s*\(?\s*(['"])([^'"\n]+)\1/g
 const SHOWN_IMPORTS = 3
 /** Approved exceptions as 'src/main: bots <-> git', names in alphabetical order, each with a comment that says why. */
-const ALLOWED_PAIRS = new Set([])
+const ALLOWED_PAIRS = new Set([
+  // My Orca keeps its own code in my-orca folders, hooked into official files, so merges stay easy.
+  'src/main: my-orca <-> network',
+  'src/renderer/src: components/bots <-> my-orca/needs-you',
+  'src/renderer/src: components/native-chat <-> my-orca/unread',
+  'src/renderer/src: components/tab-bar <-> my-orca/tab-list'
+])
 
 function isCheckedSource(file) {
   return (

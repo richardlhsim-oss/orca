@@ -114,6 +114,7 @@ naming-settings-link.ts branchNamingSettingsTarget
 native-chat-image-thumbnail-codec.ts computeCompactThumbnailCacheKey
 native-chat-image-thumbnail-codec.ts isConfirmedStaticRasterBlob
 native-chat-media-ledger.ts nativeChatMediaBytesHeld
+native-chat-new-rows-marker.ts useNativeChatNewRowsMarker
 native-chat-reveal-scheduler.ts nativeChatRevealStepFrames
 native-chat-slash-command-descriptions.ts findTruncatedDescriptionCollisions
 native-chat-visual-csp.ts NATIVE_CHAT_VISUAL_HOST_CSP

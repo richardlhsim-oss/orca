@@ -60,6 +60,10 @@ function withLiveTitle(item: TabBarItem, label: string, terminalTitle: string): 
   return item
 }
 
+function savedChatName(tab: Extract<TabBarItem, { type: 'agent-session' }>['data']): string | null {
+  return readStructuredChatTabSavedName(tab, useAppStore.getState())
+}
+
 function useTabName(
   entry: OpenTabEntry,
   source: OpenTabListSource,
@@ -85,7 +89,7 @@ function useTabName(
   }
   const savedName =
     entry.item.type === 'agent-session'
-      ? readStructuredChatTabSavedName(entry.item.data, useAppStore.getState())
+      ? savedChatName(entry.item.data)
       : entry.item.type === 'room'
         ? (roomNames.get(entry.id) ?? null)
         : null
