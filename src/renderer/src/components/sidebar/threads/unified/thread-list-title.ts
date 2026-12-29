@@ -3,6 +3,7 @@ import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership
 import { useAppStore } from '@/store'
 import { isAgentOnlyTitle } from '#shared/agent-status/presentation/agent-row-conversation-name'
 import { getAgentRowPrimaryText } from '#shared/agent-status/presentation/agent-row-primary-text'
+import { isThreadHomeWorktree } from '#shared/folder-workspaces/thread-home-worktree'
 import { showsThreadListOnly } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../thread-record'
 
@@ -20,12 +21,14 @@ export function threadRowTitle(
   t: Translate
 ): string {
   const { paneTitle, tab, agentType, plainTerminal } = thread
+  // "No project" is no name for a thread.
+  const place = isThreadHomeWorktree(thread.worktree) ? undefined : workspace
   const chosen = tab.customTitle?.trim() === paneTitle.trim()
   if (plainTerminal || chosen || !isAgentOnlyTitle(paneTitle, agentType)) {
-    return threadListTitle(paneTitle, t) || workspace || t('threads.newChat', 'New chat')
+    return threadListTitle(paneTitle, t) || place || t('threads.newChat', 'New chat')
   }
   const entry = thread.currentAgentEntry ?? thread.paneEntry ?? thread.latestEvent?.entry
-  return (entry && getAgentRowPrimaryText(entry)) || workspace || t('threads.newChat', 'New chat')
+  return (entry && getAgentRowPrimaryText(entry)) || place || t('threads.newChat', 'New chat')
 }
 
 /** The delete dialog can open from either sidebar view. */

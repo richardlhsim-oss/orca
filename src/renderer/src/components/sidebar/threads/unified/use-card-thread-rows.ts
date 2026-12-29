@@ -26,8 +26,13 @@ const NONE: readonly SidebarThread[] = []
 const noRows = () => NONE
 const NO_TABS: readonly Tab[] = []
 
-/** Every tab of a thread without a project, or none while an agent's own row or name says what it is. */
-function useThreadHomeTabs(card: WorktreeCardController, listed: boolean): readonly Tab[] {
+/** Every tab of a thread without a project. Without `everyTab`, none while an agent's own row or name
+ *  says what the thread is. */
+export function useThreadHomeTabs(
+  card: WorktreeCardController,
+  listed: boolean,
+  everyTab = false
+): readonly Tab[] {
   const { worktree } = card
   const allTabs = useAppStoreEntry(
     'unifiedTabsByWorktree',
@@ -80,12 +85,12 @@ function useThreadHomeTabs(card: WorktreeCardController, listed: boolean): reado
           tabs.some((tab) => tab.contentType === 'terminal' && tab.entityId === terminal.id)
       ) === true
   )
-  return !tabs.length ||
+  const hasRoom = tabs.some(({ contentType }) => contentType === 'room')
+  const agentsSpeak =
     agentTabs ||
     card.inlineAgentRows.length > 0 ||
-    tabs.some(({ contentType }) => contentType === 'agent-session' || contentType === 'room')
-    ? NO_TABS
-    : tabs
+    tabs.some(({ contentType }) => contentType === 'agent-session')
+  return !tabs.length || hasRoom || (agentsSpeak && !everyTab) ? NO_TABS : tabs
 }
 
 /** The rows a card draws under its agents, or null when it has none; always null while the Unified sidebar is off. */

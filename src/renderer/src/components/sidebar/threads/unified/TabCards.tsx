@@ -11,10 +11,13 @@ import { useCardTabActions } from './use-card-tab-actions'
 export function TabCards({
   card,
   rows,
+  agentRowCount = 0,
   draw
 }: {
   card: WorktreeCardController
   rows: CardThreads
+  /** Agent rows listed beside these cards. They speak for the workspace, so a card then says only its own. */
+  agentRowCount?: number
   draw: (card: WorktreeCardController) => ReactElement
 }): React.JSX.Element {
   const { worktree } = card
@@ -40,10 +43,11 @@ export function TabCards({
   const cardFor = (tab: Tab, index: number): WorktreeCardController => {
     const front = tab.id === frontId
     // Without a tab to blame, the workspace's mark goes to the one that opens with it.
-    const unread = unreadIds.length > 0 ? unreadIds.includes(tab.id) : front
+    const unread = unreadIds.length > 0 || agentRowCount > 0 ? unreadIds.includes(tab.id) : front
     return {
       ...card,
-      tab: { tab, among: tabs.length },
+      tab: { tab, among: tabs.length + agentRowCount, besideAgents: agentRowCount > 0 },
+      showStatus: card.showStatus && agentRowCount === 0,
       // One line, so it is the Minimal card whichever style the list draws.
       newCardStyle: true,
       newCardStyleV2: true,

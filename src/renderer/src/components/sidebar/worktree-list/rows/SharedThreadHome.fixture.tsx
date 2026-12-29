@@ -21,6 +21,7 @@ import {
 import { NO_UNIFIED_THREADS, useUnifiedThreads } from '../../threads/unified/unified-threads-store'
 import type { SidebarThread } from '../../threads/thread-record'
 import { TERMINAL } from '../../threads/unified/unified-thread-list-fixture-data'
+import UnifiedThreadList from '../../threads/unified/UnifiedThreadList'
 import WorktreeList from '../listing/WorktreeList'
 import { WorktreeListShortcutKeyboard } from '../navigation/WorktreeListShortcutKeyboard'
 
@@ -101,6 +102,10 @@ function list({
   child = false,
   terminal = false,
   full = false,
+  live = true,
+  open = true,
+  inlineAgents = true,
+  threadsView = false,
   width = 300,
   settings: extra,
   interact
@@ -113,6 +118,12 @@ function list({
   child?: boolean
   terminal?: boolean
   full?: boolean
+  /** Which of the shared folder's agents have a status: all, none as after a restart, or one. */
+  live?: boolean | number
+  /** Whether the shared folder has any tab. */
+  open?: boolean
+  inlineAgents?: boolean
+  threadsView?: boolean
   width?: number
   settings?: Partial<GlobalSettings>
   interact?: (frame: HTMLElement) => Promise<void>
@@ -174,6 +185,36 @@ function list({
                 : state.terminalLayoutsByTabId
             })
       }))
+      if (!inlineAgents) {
+        useAppStore.setState(({ worktreeCardProperties }) => ({
+          worktreeCardProperties: worktreeCardProperties.filter((name) => name !== 'inline-agents')
+        }))
+      }
+      if (live !== true) {
+        useAppStore.setState(({ agentStatusByPaneKey: all, tabsByWorktree }) => ({
+          agentStatusByPaneKey: all.replace(
+            [...all.keys()]
+              .filter(
+                (paneKey) =>
+                  paneKey.startsWith(`folder-${HOME}-`) &&
+                  !paneKey.startsWith(`folder-${HOME}-tab-${live}:`)
+              )
+              .map((paneKey) => [paneKey, null])
+          ),
+          tabsByWorktree: {
+            ...tabsByWorktree,
+            [worktreeId]: tabsByWorktree[worktreeId].map((tab, index) => ({
+              ...tab,
+              launchAgent: index === 3 ? 'codex' : 'claude'
+            }))
+          }
+        }))
+      }
+      if (!open) {
+        useAppStore.setState(({ unifiedTabsByWorktree }) => ({
+          unifiedTabsByWorktree: { ...unifiedTabsByWorktree, [worktreeId]: [] }
+        }))
+      }
       if (child) {
         const pane = (index: number) =>
           `folder-${HOME}-tab-${index}:00000000-0000-4000-8000-00000000000${index}`
@@ -206,7 +247,7 @@ function list({
     render: () => (
       <ConfirmationDialogProvider>
         <WorktreeListShortcutKeyboard>
-          <List />
+          {threadsView ? <UnifiedThreadList /> : <List />}
         </WorktreeListShortcutKeyboard>
       </ConfirmationDialogProvider>
     ),
@@ -227,6 +268,20 @@ export const narrow = list({ width: 220 })
 export const prFocused = list({ style: 'pr', front: 0 })
 export const classic = list({ style: 'classic', front: 0 })
 export const compact = list({ style: 'compact', front: 0 })
+export const agentsHidden = list({ inlineAgents: false, front: 0 })
+export const tabsOnly = list({ live: false, front: -1 })
+export const tabsOnlyCompact = list({ live: false, front: -1, style: 'compact' })
+export const oneAwake = list({ live: 2, front: -1 })
+export const oneAwakeFront = list({ live: 1, front: 1 })
+export const oneAwakeFull = list({ live: 1, front: 1, style: 'classic', full: true })
+export const threadsList = list({
+  live: false,
+  front: -1,
+  threadsView: true,
+  settings: { unifiedSidebarView: { workspaces: false } }
+})
+export const settingOff = list({ front: 0, settings: { experimentalUnifiedSidebar: false } })
+export const emptyFolder = list({ live: false, open: false, front: -1 })
 export const renamed = list({ homeName: 'Scratch' })
 export const fullRows = list({ settings: {}, full: true })
 export const collapsedChild = list({ child: true, front: 3 })
