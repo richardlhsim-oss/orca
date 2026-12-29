@@ -17,6 +17,7 @@ import { reconcileClaudeAgentViewConfig } from './agent-view-config'
 import { claudeAgentViewPluginDir, ensureClaudeAgentViewPluginAsync } from './agent-view-plugin'
 import { getManagedAgentHookTarget } from '../../../shared/agent-hook-listener/configuration/managed-agent-hook-targets'
 import { detectLocalManagedAgentCliPresence } from '../../agent-hooks/installation/local-agent-cli-presence'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 type NavigationSettings = Partial<
   Pick<
@@ -128,7 +129,7 @@ export class ClaudeAgentViewService {
           this.configs.delete(dir)
           continue
         }
-        await this.deps.reconcileConfig(join(dir, 'settings.json'), enabled)
+        await this.reconcileConfig(dir, enabled)
       }
       const root = enabled ? await this.deps.ensurePlugin(this.userDataPath) : undefined
       if (generation === this.generation) {
@@ -145,7 +146,7 @@ export class ClaudeAgentViewService {
     this.configs.add(dir)
     return this.enqueue(async () => {
       if (this.writesConfig) {
-        await this.deps.reconcileConfig(join(dir, 'settings.json'), this.enabled)
+        await this.reconcileConfig(dir, this.enabled)
       }
     })
   }
@@ -199,6 +200,12 @@ export class ClaudeAgentViewService {
     return this.pluginRoot && (awaiting || this.configs.has(resolve(configDir)))
       ? { pluginDir: this.pluginRoot, configDir }
       : undefined
+  }
+
+  private async reconcileConfig(dir: string, enabled: boolean): Promise<void> {
+    if (mayWriteSharedAgentFiles() || claudeProfileHomeAccountId(this.userDataPath, dir)) {
+      await this.deps.reconcileConfig(join(dir, 'settings.json'), enabled)
+    }
   }
 
   private enqueue(run: () => Promise<void>): Promise<void> {

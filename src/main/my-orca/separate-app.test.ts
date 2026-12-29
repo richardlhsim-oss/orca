@@ -11,6 +11,7 @@ import {
   mayUpdateFromOfficialReleases,
   mayWriteSharedAgentFiles
 } from '#shared/my-orca/isolation'
+import { ClaudeAgentViewService } from '../claude/agent-view/agent-view-service'
 import { getRegisteredWindowsLauncherPath } from '../cli/packaged-assets/bundled-cli-launcher-path'
 import { orcaUserDir } from '../credentials/orca-user-directory'
 import { getUserKeybindingsPath } from '../keybindings/keybinding-file'
@@ -56,6 +57,23 @@ describe('My Orca keeps to its own places', () => {
     expect(MY_ORCA_APP_ID).toBe('com.my-orca.desktop')
     expect(DEFAULT_WS_PORT).toBe(6868)
     expect(MY_ORCA_WS_PORT).toBe(6868)
+  })
+
+  it("adds Claude's agent-view shortcut only to its own account folders", async () => {
+    const userData = join(HOME, 'data')
+    const own = join(userData, 'claude-profiles', 'a1', 'home')
+    const reconcileConfig = vi.fn(async () => {})
+    const service = new ClaudeAgentViewService(userData, {
+      reconcileConfig,
+      ensurePlugin: async () => 'plugin',
+      listProfiles: async () => [],
+      loginEnv: async () => ({ CLAUDE_CONFIG_DIR: join(HOME, '.claude') }),
+      claudeOnPath: async () => true
+    })
+    await service.reconcile({})
+    await service.prepareProfile(own)
+    await service.prepareProfile(join(HOME, '.claude-work'))
+    expect(reconcileConfig.mock.calls).toEqual([[join(own, 'settings.json'), true]])
   })
 
   it('never claims orca:// links, updates itself or reports to the official project', () => {

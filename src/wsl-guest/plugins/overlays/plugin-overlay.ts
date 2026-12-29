@@ -27,6 +27,7 @@ import {
   writeOpenCodeTuiPlugin
 } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { errorMessage } from '../../../shared/errors/error-message'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 type LegacyOverlayAgentKind = Exclude<PiAgentKind, 'prime-agent'>
 const RELAY_HOOKS_DIR = '.orca-relay'
 const OPENCODE_OVERLAY_SUBDIR = 'opencode-overlays'
@@ -103,6 +104,10 @@ export class PluginOverlayManager {
   }
   // Refresh cached source for future PTYs; running agents retain the source they loaded at startup.
   setSources(sources: PluginSources): void {
+    // Without a source nothing is installed into the guest's ~/.config/opencode, ~/.pi or ~/.claude.
+    if (!mayWriteSharedAgentFiles()) {
+      return
+    }
     this.claudeAgentView.setSource(sources.claudeAgentViewSource)
     if (typeof sources.opencodeStartupPromptSource === 'string') {
       this.opencodeStartupPromptSource = sources.opencodeStartupPromptSource

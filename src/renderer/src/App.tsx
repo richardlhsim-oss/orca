@@ -56,6 +56,7 @@ import { isManagedAuthBlocked } from '../../shared/orca-profiles/orca-managed-au
 import { ManagedSignInGateHost } from './components/orca-profiles/ManagedSignInGateHost'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { LazyBackgroundService } from './app-shell/LazyBackgroundService'
 import { recordRendererCrashBreadcrumb } from './diagnostics/crash-reporting/crash-breadcrumb-recorder'
@@ -227,7 +228,7 @@ function App(): React.JSX.Element {
       {!managedAuthBlocked && (
         <>
           <LazyBackgroundService boundaryId="app.background.skill-freshness-nudge">
-            <SkillFreshnessNudge />
+            {mayWriteSharedAgentFiles() ? <SkillFreshnessNudge /> : null}
           </LazyBackgroundService>
           {/* One account-link confirm at a time, over whatever screen the owner is on. */}
           <WorktreeBaseFallbackDialog />

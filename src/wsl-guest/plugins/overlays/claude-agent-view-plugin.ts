@@ -5,6 +5,7 @@ import {
   removeClaudeAgentView
 } from '../../../main/claude/agent-view/agent-view-install'
 import { ensureClaudeAgentViewPlugin } from '../../../main/claude/agent-view/agent-view-plugin'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 export class RelayClaudeAgentViewPlugin {
   private source = ''
@@ -21,6 +22,9 @@ export class RelayClaudeAgentViewPlugin {
     instance: string,
     configDir = join(this.homeDir, '.claude')
   ): { pluginDir: string; configDir: string } | undefined {
+    if (!mayWriteSharedAgentFiles()) {
+      return undefined
+    }
     if (!this.source) {
       removeClaudeAgentView(join(configDir, 'settings.json'))
       return undefined
