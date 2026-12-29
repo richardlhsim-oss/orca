@@ -1,3 +1,4 @@
+import { MY_ORCA_WORK_FOLDER } from '../../my-orca/identity'
 import {
   getRuntimePathBasename,
   normalizeRuntimePathForComparison,
@@ -97,7 +98,7 @@ function buildWslWorkspaceLayouts(
   if (!linuxHome) {
     return []
   }
-  const root = `//wsl.localhost/${parsed.distro}${linuxHome}/orca/workspaces`
+  const root = `//wsl.localhost/${parsed.distro}${linuxHome}/${MY_ORCA_WORK_FOLDER}/workspaces`
   const historicalModes = (settings.workspaceDirHistory ?? []).map(
     (layout) => layout.nestWorkspaces
   )

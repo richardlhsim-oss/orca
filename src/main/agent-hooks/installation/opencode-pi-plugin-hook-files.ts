@@ -34,6 +34,7 @@ import {
   type PluginHookAgent,
   type PluginHookLocations
 } from './plugin-hook-directories'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 /** OpenCode and Pi load Orca's status code as plugin files, outside the hook registry. */
 export type { PluginHookAgent }
@@ -77,6 +78,9 @@ function openCodeCandidates(configDir: string): string[] {
 export async function findPluginHookFiles(
   locations: PluginHookLocations = {}
 ): Promise<PluginHookFiles[]> {
+  if (!mayWriteSharedAgentFiles()) {
+    return []
+  }
   const home = locations.homeDir ?? homedir()
   const env = locations.env ?? process.env
   const { openCodeConfigDirs, piAgentDirs } = await resolvePluginHookDirectories(

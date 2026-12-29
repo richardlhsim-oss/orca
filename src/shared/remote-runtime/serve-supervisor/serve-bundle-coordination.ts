@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { dirname, join, win32 } from 'node:path'
 import { isPositiveSafeInteger } from '../../validation/positive-safe-integer'
+import { MY_ORCA_LOCAL_FOLDER } from '../../my-orca/identity'
 
 /** launchd label prefix `orca serve service install` writes; only those supervisors register. */
 export const SERVE_LAUNCHD_LABEL_PREFIX = 'com.stablyai.orca.serve'
@@ -192,7 +193,7 @@ export function windowsLocalAppDataRoot(
 }
 
 export function windowsInstallLockPath(localAppDataRoot: string): string {
-  return join(localAppDataRoot, 'Orca', 'install.lock')
+  return join(localAppDataRoot, MY_ORCA_LOCAL_FOLDER, 'install.lock')
 }
 
 /** Pure ASCII PID written by NSIS; reject empty or malformed contents so stale bytes never hold. */

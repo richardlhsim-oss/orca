@@ -3,6 +3,7 @@ import { isAbsolute, join } from 'node:path'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { getDefaultWorkspaceDir } from '../../../shared/orca-profiles/constants'
 import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
+import { MY_ORCA_WORK_FOLDER } from '#shared/my-orca/identity'
 
 /** Where Create project suggests new projects on this host. Ignores the seeded workspaceDir (treating it as user intent nests projects inside the worktree root) and repo-relative ones like .orca/worktrees, which name no folder until there is a repo. */
 export function getDefaultCreateProjectParent(
@@ -20,5 +21,5 @@ export function getDefaultCreateProjectParent(
 }
 
 export function defaultProjectsDirectory(home: string): string {
-  return join(home, 'orca', 'projects')
+  return join(home, MY_ORCA_WORK_FOLDER, 'projects')
 }

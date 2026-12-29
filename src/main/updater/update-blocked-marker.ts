@@ -3,10 +3,11 @@ import { homedir } from 'node:os'
 import { join, win32 } from 'node:path'
 import { windowsLocalAppDataRoot } from '#shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from './updater-lifecycle-diagnostics'
+import { MY_ORCA_LOCAL_FOLDER } from '#shared/my-orca/identity'
 
 /** Written by config/nsis/orca-process-check.nsh when a silent install gives up. */
 function updateBlockedMarkerPath(): string {
-  return join(windowsLocalAppDataRoot(homedir()), 'Orca', 'update-blocked.txt')
+  return join(windowsLocalAppDataRoot(homedir()), MY_ORCA_LOCAL_FOLDER, 'update-blocked.txt')
 }
 
 /** Reports once that a silent install gave up blocked, then clears its marker. */

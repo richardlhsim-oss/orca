@@ -26,6 +26,7 @@ import { dshHookService } from '../../dsh/hook-service'
 import { museHookService } from '../../muse/hook-service'
 import { zcodeHookService } from '../../zcode/hook-service'
 import { openClaudeHookService } from '../../openclaude/hook-service'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 type RemoteManagedHookInstallOptions = {
   /** Redirected runtime CODEX_HOME, including managed WSL homes. */
@@ -108,7 +109,7 @@ export async function installRemoteManagedAgentHooks(
 ): Promise<AgentHookInstallStatus[]> {
   // An empty allowlist must not create config homes for uninstalled CLIs.
   const allowedAgents = new Set(options?.agents ?? [])
-  if (allowedAgents.size === 0) {
+  if (allowedAgents.size === 0 || !mayWriteSharedAgentFiles()) {
     return []
   }
   const results: AgentHookInstallStatus[] = []

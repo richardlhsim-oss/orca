@@ -4,6 +4,11 @@ import { basename, dirname, join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { normalizeRuntimePathForComparison } from '#shared/file-access/cross-platform-path'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
+import {
+  MY_ORCA_DATA_FOLDER,
+  MY_ORCA_HOME_FOLDER,
+  MY_ORCA_LOCAL_FOLDER
+} from '#shared/my-orca/identity'
 
 export type ProfileStatePaths = {
   userData: string
@@ -28,7 +33,8 @@ function defaultAppDataPath(home: string): string {
 function resolveProfileStatePaths(userDataPath?: string): ProfileStatePaths {
   const home = homedir()
   const hasEnv = hasAppEnvironment()
-  const userData = userDataPath ?? (hasEnv ? getCanonicalUserDataPath() : join(home, '.orca'))
+  const userData =
+    userDataPath ?? (hasEnv ? getCanonicalUserDataPath() : join(home, MY_ORCA_HOME_FOLDER))
   const appData = hasEnv ? getAppEnvironment().getPath('appData') : defaultAppDataPath(home)
   return {
     userData,
@@ -45,16 +51,16 @@ export function profileStateRoot(paths: ProfileStatePaths = resolveProfileStateP
   const comparable = (path: string) => normalizeRuntimePathForComparison(path).toLowerCase()
   const userData = comparable(paths.userData)
   const standardProfiles = [
-    join(paths.appData, 'orca'),
+    join(paths.appData, MY_ORCA_DATA_FOLDER),
     join(paths.appData, 'orca-dev'),
-    join(paths.home, '.orca'),
-    ...(paths.xdgDataHome ? [join(paths.xdgDataHome, 'Orca')] : [])
+    join(paths.home, MY_ORCA_HOME_FOLDER),
+    ...(paths.xdgDataHome ? [join(paths.xdgDataHome, MY_ORCA_LOCAL_FOLDER)] : [])
   ].map(comparable)
   const machineDataRoot =
     comparable(dirname(paths.userData)) === comparable(paths.home) &&
     MACHINE_DATA_ROOT.test(basename(userData))
   return standardProfiles.includes(userData) || machineDataRoot
-    ? join(paths.home, '.orca')
+    ? join(paths.home, MY_ORCA_HOME_FOLDER)
     : paths.userData
 }
 
@@ -65,7 +71,7 @@ export function connectorStateFolder(
   paths?: Omit<ProfileStatePaths, 'userData'>
 ): string {
   const resolved = paths
-    ? { ...paths, userData: userDataPath ?? join(paths.home, '.orca') }
+    ? { ...paths, userData: userDataPath ?? join(paths.home, MY_ORCA_HOME_FOLDER) }
     : resolveProfileStatePaths(userDataPath)
   return join(profileStateRoot(resolved), connector)
 }

@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { MY_ORCA_APP_NAME } from '#shared/my-orca/identity'
 import { isAgentStatusState } from '../../shared/agent-status/contracts/agent-status-types'
 import {
   MAIN_WINDOW_KEY,
@@ -52,7 +53,7 @@ export const clearWindowTitleAgentStatus = (paneKey: string): void =>
 
 const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
   windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
-    ? 'Orca'
+    ? MY_ORCA_APP_NAME
     : translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: ownedTitle })
 
 export type WindowTitleSource = {
@@ -79,7 +80,7 @@ export function installWindowTitleCoordinator(source: WindowTitleSource): {
     getBaseTitle: (windowKey) =>
       formatFullWindowBaseTitle(windowKey, source.describeWindowTitle(windowKey)),
     getAllBaseTitles: () => {
-      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, 'Orca']])
+      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, MY_ORCA_APP_NAME]])
       for (const [windowKey, ownedTitle] of source.describeAllWindowTitles()) {
         titles.set(windowKey, formatFullWindowBaseTitle(windowKey, ownedTitle))
       }

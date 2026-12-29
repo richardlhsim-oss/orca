@@ -10,6 +10,7 @@ import {
 } from './bundled-skill-plan-execution'
 import { nativeBundledSkillFilesystem } from './bundled-skill-filesystem'
 import { buildBundledSkillPlan } from './bundled-skill-plan'
+import { mayWriteSharedAgentFiles, MY_ORCA_SHARED_FILES_DETAIL } from '#shared/my-orca/isolation'
 
 export type BundledSkillServiceInput = Omit<BundledSkillExecuteInput, 'filesystem' | 'sources'> &
   Partial<Pick<BundledSkillExecuteInput, 'filesystem' | 'sources'>>
@@ -33,6 +34,9 @@ export async function installBundledSkills(
   input: BundledSkillServiceInput,
   planDigest: string
 ): Promise<BundledSkillInstallResult> {
+  if (!mayWriteSharedAgentFiles()) {
+    throw new Error(MY_ORCA_SHARED_FILES_DETAIL)
+  }
   return executeBundledSkillPlan(withDefaults(input), planDigest)
 }
 
@@ -40,5 +44,8 @@ export async function installBundledSkills(
 export async function autoUpdateInstalledBundledSkills(
   input: BundledSkillServiceInput & { names: readonly string[]; recordOnly?: boolean }
 ): Promise<BundledSkillInstallResult> {
+  if (!mayWriteSharedAgentFiles()) {
+    return { scope: 'global', skills: [] }
+  }
   return autoUpdateBundledSkills({ ...withDefaults(input), names: input.names })
 }

@@ -43,6 +43,7 @@ import type {
   UpdateInstallTrigger
 } from './updater-state'
 import { resolveWindowsUpdateInstallDirectory } from './windows-update-install-directory'
+import { mayUpdateFromOfficialReleases, MY_ORCA_UPDATES_DETAIL } from '#shared/my-orca/isolation'
 
 export type UpdaterSetupOptions = UpdateNudgeStore &
   UpdaterSettingsSource & {
@@ -71,6 +72,14 @@ export class UpdaterSetup {
   }
 
   checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
+    if (!mayUpdateFromOfficialReleases()) {
+      this.updater.status.send({
+        state: 'error',
+        message: MY_ORCA_UPDATES_DETAIL,
+        userInitiated: true
+      })
+      return
+    }
     this.updater.checks.checkFromMenu(options)
   }
 

@@ -1,3 +1,5 @@
+import { MY_ORCA_WORK_FOLDER } from '#shared/my-orca/identity'
+
 export type GitAvailability = 'checking' | 'available' | 'unavailable' | 'unknown'
 
 function pathSeparatorFor(pathValue: string): '/' | '\\' {
@@ -6,7 +8,7 @@ function pathSeparatorFor(pathValue: string): '/' | '\\' {
 
 /** Use ~ only for recognized OS home layouts; suffix-matching arbitrary orca/projects paths would mislabel them. */
 function isHomeProjectsFallback(pathValue: string): boolean {
-  return /^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/]orca[\\/]projects$/.test(
+  return /^(?:\/(?:Users|home)\/[^/]+|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/](?:my-)?orca[\\/]projects$/.test(
     pathValue
   )
 }
@@ -40,7 +42,10 @@ export function getDefaultCreateProjectParent(homeDir: string): string {
   if (!trimmedHomeDir) {
     return ''
   }
-  return joinCreateProjectPath(joinCreateProjectPath(trimmedHomeDir, 'orca'), 'projects')
+  return joinCreateProjectPath(
+    joinCreateProjectPath(trimmedHomeDir, MY_ORCA_WORK_FOLDER),
+    'projects'
+  )
 }
 
 export function formatCreateProjectParentSummary({
@@ -69,7 +74,7 @@ export function formatCreateProjectParentSummary({
     !isRemoteHost &&
     isHomeProjectsFallback(trimmedParent)
   ) {
-    return '~/orca/projects'
+    return `~/${MY_ORCA_WORK_FOLDER}/projects`
   }
   return trimmedParent
 }

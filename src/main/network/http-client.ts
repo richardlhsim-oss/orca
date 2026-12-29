@@ -8,6 +8,7 @@ import {
 import { matchesProxyBypassRules } from '../../shared/network/proxy-bypass-rules'
 import { fetchWithNodeEnvProxy } from './node-env-proxy-fetch'
 import { directFetchWithOsTrust } from './node-system-ca'
+import { withOfficialServiceGuard } from '../my-orca/official-service-guard'
 
 /** Desktop uses Chromium proxy/TLS state without ambient session cookies (use fetchFromPartition for isolated cookie jars); headless hosts use Node/environment defaults.
  * Callers must consume or cancel response bodies: unread undici bodies can crash the process. */
@@ -86,10 +87,10 @@ const nodeHttpClient: MainHttpClient = {
   proxySession: () => null
 }
 
-let current: MainHttpClient = nodeHttpClient
+let current: MainHttpClient = withOfficialServiceGuard(nodeHttpClient)
 
 export function setMainHttpClient(client: MainHttpClient | null): void {
-  current = client ?? nodeHttpClient
+  current = withOfficialServiceGuard(client ?? nodeHttpClient)
 }
 
 export function getMainHttpClient(): MainHttpClient {

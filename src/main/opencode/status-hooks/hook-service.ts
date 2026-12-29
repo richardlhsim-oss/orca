@@ -44,6 +44,7 @@ import { OpenCodeDirGcLifecycle } from './overlay-dir-gc-lifecycle'
 import { writeCanonicalOpenCodePluginAtomically } from '#shared/agent-launch/plugins/opencode/opencode-plugin-atomic-write'
 import { OPENCODE_MARKER } from '../../agent-hooks/installation/opencode-pi-plugin-hook-files'
 import { writeOpenCodePluginConfig } from './opencode-plugin-config-writer'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 type Ownership = 'canonical' | 'overlay'
 type OpenCodeHookVariant = {
@@ -311,6 +312,9 @@ export class OpenCodeHookService {
   private readPlugin = (path: string) => readFileSync(path, 'utf8')
 
   private writePlugin(configDir: string, ownership: Ownership, managed = false): void {
+    if (ownership === 'canonical' && !mayWriteSharedAgentFiles()) {
+      return
+    }
     if (managed && !this.config.installsTuiPlugin) {
       return
     }

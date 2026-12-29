@@ -39,6 +39,7 @@ import {
   skippedStatus,
   recordManagedAgentHookOutcomes
 } from './managed-agent-hook-status-report'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 type ManagedHookSettings =
   | (AgentStatusHooksSettings &
@@ -112,6 +113,9 @@ async function refreshScripts(
   options: RefreshOptions,
   settings: ManagedHookSettings
 ): Promise<void> {
+  if (!mayWriteSharedAgentFiles()) {
+    return
+  }
   const allowed = options.agents ? new Set(options.agents) : null
   for (const [agent, refresh] of MANAGED_AGENT_HOOK_SCRIPT_REFRESHERS) {
     if (
@@ -139,6 +143,9 @@ async function installHooks(
   settings: ManagedHookSettings,
   options: InstallOptions
 ): Promise<AgentHookInstallStatus[]> {
+  if (!mayWriteSharedAgentFiles()) {
+    return []
+  }
   await refreshScripts(options, settings)
   const disabled = new Set(normalizeDisabledTuiAgents(settings?.disabledTuiAgents))
   const admitted = readAgentHookAdmissionPhase(settings) !== null
@@ -232,6 +239,9 @@ export function removeManagedAgentHooks(
 }
 
 async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStatus[]> {
+  if (!mayWriteSharedAgentFiles()) {
+    return []
+  }
   clearManagedAgentHookOutcomes(options.agents)
   const allowed = options.agents ? new Set(options.agents) : null
   const results: AgentHookInstallStatus[] = []
@@ -252,6 +262,9 @@ async function removeHooks(options: RemoveOptions): Promise<AgentHookInstallStat
 export async function removeManagedAgentHooksAsync(
   options: RemoveOptions = {}
 ): Promise<AgentHookInstallStatus[]> {
+  if (!mayWriteSharedAgentFiles()) {
+    return []
+  }
   const allowed = options.agents ? new Set(options.agents) : null
   return await Promise.all(
     MANAGED_AGENT_HOOK_ASYNC_REMOVERS.filter(

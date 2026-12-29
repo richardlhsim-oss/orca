@@ -29,6 +29,7 @@ import type {
   watchEmergencyUpdateFloor
 } from '../releases/updater-emergency-policy'
 import type { applyEmergencyUpdateFloor } from '../releases/updater-release-policy'
+import { mayUpdateFromOfficialReleases } from '#shared/my-orca/isolation'
 
 const UPDATER_SETUP_FALLBACK_MS = 15_000
 // The cold electron-updater load must not compete with the first window's other deferred startup work.
@@ -189,6 +190,10 @@ export function setupHeadlessServeAutoUpdater(
   runtime: Pick<OrcaRuntimeService, 'getAgentStatusSnapshotFn'>,
   options: UpdaterSetupHooks
 ): void {
+  if (!mayUpdateFromOfficialReleases()) {
+    markUpdaterSetupRegistered()
+    return
+  }
   setImmediate(() => {
     void setupAutoUpdaterWithAppProxy(null, nativeSettings, {
       ...options,
@@ -209,6 +214,10 @@ export function scheduleMainWindowAutoUpdaterSetup(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): void {
+  if (!mayUpdateFromOfficialReleases()) {
+    markUpdaterSetupRegistered()
+    return
+  }
   // Cold Windows/Defender makes electron-updater require slow (#7225); defer past paint, with a timer for crash-looping renderers.
   let updaterSetupFallback: ReturnType<typeof setTimeout> | null = null
   let updaterSetupAfterPaint: ReturnType<typeof setTimeout> | null = null

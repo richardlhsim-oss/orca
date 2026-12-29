@@ -32,9 +32,10 @@ import {
   serializeJsonDocument,
   type JsonObject
 } from './keybinding-file-parser'
+import { MY_ORCA_HOME_FOLDER } from '#shared/my-orca/identity'
 
 export function getUserKeybindingsPath(homePath: string): string {
-  return join(homePath, '.orca', 'keybindings.json')
+  return join(homePath, MY_ORCA_HOME_FOLDER, 'keybindings.json')
 }
 
 export type KeybindingReadOptions = {

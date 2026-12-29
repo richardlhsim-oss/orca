@@ -5,6 +5,7 @@ import {
   isLegacySharedCodexHome,
   isPerAccountManagedCodexHome
 } from '../../../../shared/ai-vault/resume/ai-vault-resume-preparation'
+import { MY_ORCA_DATA_FOLDER } from '#shared/my-orca/identity'
 
 export const CODEX_GLOBAL_INSTRUCTIONS_ENTRY = 'AGENTS.md'
 
@@ -60,13 +61,19 @@ export function getOrcaUserDataPath(): string {
   }
   // Offline CLI hooks run outside Electron and must resolve the same userData path.
   if (process.platform === 'darwin') {
-    return join(homedir(), 'Library', 'Application Support', 'orca')
+    return join(homedir(), 'Library', 'Application Support', MY_ORCA_DATA_FOLDER)
   }
   if (process.platform === 'win32') {
-    return join(process.env.APPDATA?.trim() || join(homedir(), 'AppData', 'Roaming'), 'orca')
+    return join(
+      process.env.APPDATA?.trim() || join(homedir(), 'AppData', 'Roaming'),
+      MY_ORCA_DATA_FOLDER
+    )
   }
   const xdgConfigHome = process.env.XDG_CONFIG_HOME
-  return join(xdgConfigHome?.trim() ? xdgConfigHome : join(homedir(), '.config'), 'orca')
+  return join(
+    xdgConfigHome?.trim() ? xdgConfigHome : join(homedir(), '.config'),
+    MY_ORCA_DATA_FOLDER
+  )
 }
 
 export function isOrcaCodexHome(homePath: string): boolean {

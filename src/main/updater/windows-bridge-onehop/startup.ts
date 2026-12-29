@@ -27,10 +27,14 @@ import { setStartupUpdateInstallInProgress } from '../updater-service-slot'
 import { createFinishingUpdateWindow } from './finishing-window'
 import { runWindowsBridgeOneHop } from './runner'
 import { readOneHopState, writeOneHopState } from './trigger'
+import { mayUpdateFromOfficialReleases } from '#shared/my-orca/isolation'
 
 export async function runWindowsBridgeOneHopStartup(
   originVersion: string
 ): Promise<'installing' | 'continue'> {
+  if (!mayUpdateFromOfficialReleases()) {
+    return 'continue'
+  }
   try {
     const userDataPath = getCanonicalUserDataPath()
     const currentVersion = app.getVersion()

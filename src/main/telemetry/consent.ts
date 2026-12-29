@@ -6,6 +6,7 @@ import type { Store } from '../persistence/loading-store/store'
 import { formatLocalDay, shiftDay } from '../usage/reporting/range-query/usage-calendar-range'
 import { getActiveTeamCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { getActiveManagedPolicy } from '../orca-profiles/managed-policy/managed-policy-state'
+import { mayReportToOfficialProject } from '#shared/my-orca/isolation'
 
 // Retain pending-banner vs explicit-disabled reasons for UI; shared types cross IPC while this re-export preserves main callers.
 export type ConsentState = TelemetryConsentState
@@ -50,6 +51,9 @@ function isEnvVarTruthy(name: string): boolean {
 }
 
 export function resolveTelemetryDisableEnv(): ConsentState | null {
+  if (!mayReportToOfficialProject()) {
+    return { effective: 'disabled', reason: 'orca_disabled' }
+  }
   if (isEnvVarTruthy('DO_NOT_TRACK')) {
     return { effective: 'disabled', reason: 'do_not_track' }
   }

@@ -44,6 +44,8 @@ import {
   stillUsedByAgentsDetail
 } from './orca-uninstall-detail-copy'
 import { orcaUninstallErrorText as errorText } from './orca-uninstall-error-text'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
+import { MY_ORCA_HOME_FOLDER } from '#shared/my-orca/identity'
 
 /** What the desktop app supplies to the cleanup. */
 export type OrcaUninstallHost = {
@@ -76,7 +78,7 @@ function isOrcaOwnedCli(status: CliInstallStatus | null): status is CliInstallSt
 /** Read-only: lists what Orca added outside its own folders. */
 export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<OrcaUninstallPlan> {
   const registryAgents: OrcaUninstallAgentEntry[] = (await getManagedAgentHookStatuses())
-    .filter((status) => status.managedHooksPresent)
+    .filter((status) => status.managedHooksPresent && mayWriteSharedAgentFiles())
     .map((status) => ({
       agent: status.agent,
       paths: getAgentHookConfigPaths(status).map((path) => describeOrcaUninstallPath(path, host)),
@@ -92,7 +94,7 @@ export async function buildOrcaUninstallPlan(host: OrcaUninstallHost): Promise<O
     detail: null
   }))
   const cli = await host.getCliStatus().catch(() => null)
-  const scripts = join(host.homeDir, '.orca', 'agent-hooks')
+  const scripts = join(host.homeDir, MY_ORCA_HOME_FOLDER, 'agent-hooks')
   const scriptsMissing = await access(scripts).catch(() => true)
   return {
     installKind: host.identity.installKind,
@@ -241,9 +243,9 @@ async function runHookScripts(
     return { ...entry, state: 'kept-shared', detail: stillUsedByAgentsDetail(names) }
   }
   try {
-    const dir = join(host.homeDir, '.orca', 'agent-hooks')
+    const dir = join(host.homeDir, MY_ORCA_HOME_FOLDER, 'agent-hooks')
     await rm(dir, { recursive: true, force: true })
-    const orcaDir = join(host.homeDir, '.orca')
+    const orcaDir = join(host.homeDir, MY_ORCA_HOME_FOLDER)
     if ((await readdir(orcaDir).catch(() => ['?'])).length === 0) {
       await rmdir(orcaDir)
     }

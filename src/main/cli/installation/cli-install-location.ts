@@ -6,7 +6,7 @@ import {
   uniquePathEntries
 } from '../command-paths/cli-install-path-format'
 import {
-  getBundledLauncherPath,
+  getRegisteredWindowsLauncherPath,
   LINUX_CLI_COMMAND_NAME
 } from '../packaged-assets/bundled-cli-launcher-path'
 import { isSameDirectoryEntry } from './cli-command-filesystem-transaction'
@@ -146,7 +146,7 @@ export class CliInstallLocation {
 
     if (this.environment.platform === 'win32') {
       // Why: NSIS /D installs can live outside LOCALAPPDATA, so use the packaged resources dir as authoritative.
-      return getBundledLauncherPath(this.environment.platform, this.environment.resourcesPath)
+      return getRegisteredWindowsLauncherPath(this.environment.resourcesPath)
     }
 
     return null

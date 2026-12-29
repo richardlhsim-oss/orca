@@ -5,7 +5,14 @@ import type { App } from 'electron'
  * Info.plist and Linux packages from the desktop entry. Only packaged desktop launches register,
  * so dev, test and serve runs never take over the machine's handler.
  */
+/** My Orca never claims `orca://`; the official app keeps the link handler. */
 export function registerOrcaProtocolClient(
+  ..._args: Parameters<typeof registerOfficialProtocolClient>
+): boolean {
+  return false
+}
+
+function registerOfficialProtocolClient(
   app: Pick<App, 'isPackaged' | 'isDefaultProtocolClient' | 'setAsDefaultProtocolClient'>,
   options: { platform: NodeJS.Platform; desktopLaunch: boolean }
 ): boolean {

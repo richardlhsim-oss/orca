@@ -20,6 +20,10 @@ use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 const SERVER_CONFIG_FILENAME: &str = "orca-launcher.cfg";
+// Sync with src/shared/my-orca/identity.ts and config/my-orca/builder.config.cjs.
+const APP_EXECUTABLE: &str = "My Orca.exe";
+const APP_DATA_FOLDER: &str = "my-orca";
+const REGISTERED_COMMAND: &str = "my-orca";
 
 #[cfg(windows)]
 mod administrator_status;
@@ -41,21 +45,21 @@ fn main() {
 
     let Some(resources_directory) = launcher.parent().and_then(Path::parent) else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate {APP_EXECUTABLE} next to \"{}\"",
             launcher.display()
         ))
     };
     let Some(app_directory) = resources_directory.parent() else {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate {APP_EXECUTABLE} next to \"{}\"",
             resources_directory.display()
         ))
     };
 
-    let electron_path = app_directory.join("Orca.exe");
+    let electron_path = app_directory.join(APP_EXECUTABLE);
     if !electron_path.is_file() {
         fail(&format!(
-            "Unable to locate Orca.exe next to \"{}\"",
+            "Unable to locate {APP_EXECUTABLE} next to \"{}\"",
             resources_directory.display()
         ));
     }
@@ -79,10 +83,17 @@ fn main() {
         "ORCA_NODE_REPL_EXTERNAL_MODULE",
     );
     env::set_var("ORCA_WINDOWS_PACKAGED_CLI_LAUNCHER", "1");
+    let registered = launcher.file_stem() == Some(OsStr::new(REGISTERED_COMMAND));
+    if registered {
+        // Typed inside an official Orca terminal, the inherited profile would name that app.
+        env::remove_var("ORCA_USER_DATA_PATH");
+    }
     let requested_command = env::var("ORCA_CLI_COMMAND").unwrap_or_default();
     env::set_var(
         "ORCA_CLI_COMMAND",
-        if requested_command == "orca-ide" {
+        if registered {
+            REGISTERED_COMMAND
+        } else if requested_command == "orca-ide" {
             "orca-ide"
         } else {
             "orca"
@@ -161,9 +172,7 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
         user_data_candidates.push(PathBuf::from(custom));
     }
     if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
-        let base = PathBuf::from(appdata);
-        user_data_candidates.push(base.join("Orca"));
-        user_data_candidates.push(base.join("orca"));
+        user_data_candidates.push(PathBuf::from(appdata).join(APP_DATA_FOLDER));
     }
     let mut roots = user_data_candidates
         .into_iter()

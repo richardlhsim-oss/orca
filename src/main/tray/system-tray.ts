@@ -18,6 +18,7 @@ import {
   markMacMenuBarHelperUnavailable,
   reportMenuBarHost
 } from './mac-menu-bar-host'
+import { MY_ORCA_APP_NAME } from '#shared/my-orca/identity'
 
 export type SystemTray = Tray | MacMenuBarTray
 
@@ -61,7 +62,7 @@ let nativeThemeUpdatedListener: (() => void) | null = null
 // Per-worktree tooltips distinguish concurrent dev instances.
 function baseTooltip(): string {
   if (!devIndicator) {
-    return 'Orca'
+    return MY_ORCA_APP_NAME
   }
   return devIndicator.label ? `Orca DEV (${devIndicator.label})` : 'Orca DEV'
 }

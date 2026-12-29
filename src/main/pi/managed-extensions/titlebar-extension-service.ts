@@ -17,6 +17,7 @@ import { ORCA_PI_EXTENSION_FILE, getPiTitlebarExtensionSource } from './titlebar
 import { safeRemoveOverlay } from '../../pty/scrollback/overlay-mirror'
 import { migrateLegacyOmpOverlayState } from './legacy-omp-overlay-migration'
 import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 const PI_AGENT_SUBDIR = 'agent'
 export const ORCA_MANAGED_EXTENSION_MARKER = '@orca-managed-pi-extension'
@@ -147,7 +148,7 @@ export class PiTitlebarExtensionService {
     options?: { includeStatusExtension?: boolean; report?: ReportError }
   ): PiManagedExtensionEnv {
     const includeStatusExtension = options?.includeStatusExtension !== false
-    if (kind === 'prime-agent' && !includeStatusExtension) {
+    if (!mayWriteSharedAgentFiles() || (kind === 'prime-agent' && !includeStatusExtension)) {
       return { sourceAgentDir }
     }
     const extensionsDir = join(sourceAgentDir, 'extensions')

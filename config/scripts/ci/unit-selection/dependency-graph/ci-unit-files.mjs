@@ -14,6 +14,7 @@ export const UNIT_INCLUDE = [
 ]
 
 export const UNIT_SETUP_FILES = [
+  'config/my-orca/vitest-official-behavior.ts',
   'config/scripts/test-runtime/environment/vitest-real-agent-home-write-guard.ts',
   'config/scripts/test-runtime/environment/vitest-real-agent-cli-guard.ts',
   'config/scripts/test-runtime/environment/vitest-bun-node-builtins.ts',

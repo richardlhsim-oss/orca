@@ -48,6 +48,7 @@ import {
   getTrustedSystemHookHashesByEvent,
   resolveTrustedSystemHookState
 } from './codex-system-hook-trust-state'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 // Promote runtime approvals before mirroring so users do not have to approve them on every launch.
 
@@ -179,6 +180,9 @@ export function snapshotCodexRuntimeHookTrustProvenance(
 export function promoteCodexRuntimeHookApprovalsToSystem(
   runtimeHomePath: string = getOrcaManagedCodexHomePath()
 ): boolean {
+  if (!mayWriteSharedAgentFiles()) {
+    return true
+  }
   try {
     promoteCodexRuntimeHookApprovalsToSystemUnsafe(runtimeHomePath)
     return true

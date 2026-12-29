@@ -6,6 +6,7 @@ import { LINUX_CLI_COMMAND_NAME } from '../packaged-assets/bundled-cli-launcher-
 import { samePathEntry } from '../command-paths/cli-install-path-format'
 import { DEFAULT_MAC_COMMAND_PATH, DEV_COMMAND_NAME } from './cli-install-constants'
 import type { CliInstallerOptions } from './cli-installer-contracts'
+import { MY_ORCA_CLI_COMMAND } from '#shared/my-orca/identity'
 
 /** Which Orca is registering, on which platform, and the folders it registers from and into. */
 export type CliInstallEnvironment = Readonly<{
@@ -66,6 +67,9 @@ function resolveCommandName(
   if (!isPackaged && !commandPathOverride) {
     // Why: development builds must not claim the production shell command.
     return DEV_COMMAND_NAME
+  }
+  if (platform === 'win32') {
+    return MY_ORCA_CLI_COMMAND
   }
   return platform === 'linux' ? LINUX_CLI_COMMAND_NAME : 'orca'
 }

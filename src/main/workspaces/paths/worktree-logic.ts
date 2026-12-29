@@ -8,6 +8,7 @@ import {
 } from '../../../shared/file-access/cross-platform-path'
 import { isWslUncPath, resolveWslRepoWorktreeBasePath } from '../../../shared/file-access/wsl-paths'
 import { PARTIAL_WORKTREE_REMOVAL_WARNING } from '#shared/worktree/removal/removal'
+import { MY_ORCA_WORK_FOLDER } from '#shared/my-orca/identity'
 import { splitWorktreeId } from '../../../shared/worktree/id'
 import { getWslHome, getWslHomeAsync } from '../../wsl/discovery/distro-catalog'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
@@ -167,7 +168,7 @@ function workspaceRootForMirrorHome(
 ): string {
   // Desktop absolute roots must mirror into WSL; repo-relative roots already resolve inside the distro.
   return wslHome
-    ? win32.join(wslHome, 'orca', 'workspaces')
+    ? win32.join(wslHome, MY_ORCA_WORK_FOLDER, 'workspaces')
     : resolveWorkspaceDirForRepo(repoPath, workspaceDir)
 }
 

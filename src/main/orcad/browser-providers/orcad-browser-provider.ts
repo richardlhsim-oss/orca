@@ -26,6 +26,7 @@ import {
 } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { ORCA_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { MY_ORCA_APP_NAME, MY_ORCA_DATA_FOLDER } from '#shared/my-orca/identity'
 
 export type OrcadBrowserProvider = {
   kind: 'electron' | 'chromium'
@@ -114,11 +115,22 @@ export function installedElectronCandidates(
   }
   if (platform === 'win32') {
     return [
-      ...windowsRegisteredInstallDirectories().map((dir) => joinPath(dir, 'Orca.exe')),
+      ...windowsRegisteredInstallDirectories().map((dir) =>
+        joinPath(dir, `${MY_ORCA_APP_NAME}.exe`)
+      ),
       ...(environment.LOCALAPPDATA
-        ? [joinPath(environment.LOCALAPPDATA, 'Programs', 'Orca', 'Orca.exe')]
+        ? [
+            joinPath(
+              environment.LOCALAPPDATA,
+              'Programs',
+              MY_ORCA_DATA_FOLDER,
+              `${MY_ORCA_APP_NAME}.exe`
+            )
+          ]
         : []),
-      ...(environment.ProgramFiles ? [joinPath(environment.ProgramFiles, 'Orca', 'Orca.exe')] : [])
+      ...(environment.ProgramFiles
+        ? [joinPath(environment.ProgramFiles, MY_ORCA_APP_NAME, `${MY_ORCA_APP_NAME}.exe`)]
+        : [])
     ]
   }
   const servedAppImage = environment[ORCA_SERVE_APPIMAGE_ENV]

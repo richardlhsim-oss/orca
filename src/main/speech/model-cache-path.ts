@@ -11,6 +11,7 @@ import { isLocalSpeechModel, SPEECH_MODEL_CATALOG } from './model-catalog'
 import { SILERO_VAD_MODEL, type SpeechModelDownload } from './model-download-catalog'
 import { speechModelDownload } from './speech-vad-model'
 import { cacheEntry, speechModelSource, speechModelStagingPath } from './speech-model-files'
+import { MY_ORCA_LOCAL_FOLDER } from '#shared/my-orca/identity'
 
 export type SpeechModelCacheDir = {
   modelsDir: string
@@ -77,7 +78,7 @@ export function getSpeechModelCacheDirCandidates(
     .digest('hex')
     .slice(0, WINDOWS_SAFE_CACHE_HASH_LENGTH)
   const candidates = getWindowsAsciiSharedDataRoots()
-    .map((root) => join(root, 'Orca', 'speech-models', requestedModelsDirHash))
+    .map((root) => join(root, MY_ORCA_LOCAL_FOLDER, 'speech-models', requestedModelsDirHash))
     .filter((modelsDir) => !hasNonAsciiCharacters(modelsDir))
     .map((modelsDir) => ({ modelsDir, migrationSourceDir: requestedModelsDir }))
 

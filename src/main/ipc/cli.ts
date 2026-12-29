@@ -28,6 +28,7 @@ import {
 import { isWslDistroRefusal, type BlockedWslDistro } from '../wsl/filesystem/wsl-unc-access-gate'
 import { isWslDistroNotFoundFailure } from '../wsl/discovery/wsl-distro-unsupported'
 import { openAppImageRuntimeIdentity } from '../updater/linux-package/appimage-runtime-identity'
+import { mayWriteSharedAgentFiles, MY_ORCA_SHARED_FILES_DETAIL } from '#shared/my-orca/isolation'
 
 const APPIMAGE_REPAIR_RETRY_MS = 30_000
 const localCliRegistrationQueues = new Map<string, Promise<void>>()
@@ -201,6 +202,9 @@ export function registerCliHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle(
     'cli:installWsl',
     async (_event, args?: { distro?: string | null }): Promise<CliInstallStatus> => {
+      if (!mayWriteSharedAgentFiles()) {
+        throw new Error(MY_ORCA_SHARED_FILES_DETAIL)
+      }
       const distro = resolveWslCliDistro(args)
       return runWslCliRegistrationOperation(distro, async () => {
         const status = await new WslCliInstaller({ distro }).install()
@@ -218,6 +222,9 @@ export function registerCliHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   ipc.handle(
     'cli:removeWsl',
     async (_event, args?: { distro?: string | null }): Promise<CliInstallStatus> => {
+      if (!mayWriteSharedAgentFiles()) {
+        throw new Error(MY_ORCA_SHARED_FILES_DETAIL)
+      }
       const distro = resolveWslCliDistro(args)
       return runWslCliRegistrationOperation(distro, async () => {
         let status: CliInstallStatus

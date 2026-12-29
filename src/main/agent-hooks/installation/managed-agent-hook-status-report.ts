@@ -14,6 +14,7 @@ import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { reportAgentHookFailure } from './agent-hook-failure-sink'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 type HookReportSettings = Partial<
   Pick<GlobalSettings, 'agentStatusHooksEnabled' | 'disabledTuiAgents' | 'agentHookAdmission'>
@@ -150,6 +151,9 @@ export function rememberPlugin(id: string, agent: Agent, path: string, write: Wr
 
 export function installPluginAgents(agents: readonly Agent[], allowed?: (agent: Agent) => boolean) {
   const results: AgentHookInstallStatus[] = []
+  if (!mayWriteSharedAgentFiles()) {
+    return results
+  }
   for (const agent of agents) {
     const installed = new Map<string, boolean>()
     let failure: AgentHookInstallStatus | undefined

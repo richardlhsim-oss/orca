@@ -8,6 +8,7 @@ import {
   syncClaudeCodeThemeConfigDirs,
   type ClaudeCodeThemeSyncTarget
 } from './claude-code-theme-sync'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 const SYNC_DEBOUNCE_MS = 250
 // Why: Claude Code reloads a theme only on a file event, and macOS drops some of them under load;
@@ -70,6 +71,9 @@ export function startClaudeCodeThemeSync(host: {
   onAppFocused: (listener: () => void) => unknown
   userDataPath: string
 }): void {
+  if (!mayWriteSharedAgentFiles()) {
+    return
+  }
   let lastSynced: string | null = null
   let lastForcedAt = Date.now()
   let restorePending = false

@@ -13,6 +13,7 @@ import {
 } from '../../trust/hooks/codex-hook-hash-lookup'
 import type { CodexHookAnswer } from '../../trust/hooks/codex-hook-trust-derivation'
 import { reconcileRealHomeCodexHookEntries } from './codex-real-home-hook-install'
+import { mayWriteSharedAgentFiles } from '#shared/my-orca/isolation'
 
 type HookStatus = AgentHookInstallStatus | void
 /** Accounts can switch while a repair waits, so a failure names the home it belongs to. */
@@ -210,6 +211,9 @@ async function reconcileOnce(realHomeLaunch: boolean, previous: HookStatus): Pro
   const current = config
   if (!current?.isEnabled()) {
     current?.onDisabled?.()
+    return
+  }
+  if (!mayWriteSharedAgentFiles()) {
     return
   }
   if (!realHomeLaunch && resolveHome(current).kind !== 'real') {
