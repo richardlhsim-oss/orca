@@ -37158,5 +37158,11 @@
     "showClosedIssues": "Show closed issues",
     "showClosedPullRequests": "Show merged and closed",
     "noTypedSources": "No issues or pull requests yet"
+  },
+  "myOrca": {
+    "unread": {
+      "jump": "Go to the first unread message",
+      "count": "{{value0}} unread"
+    }
   }
 }

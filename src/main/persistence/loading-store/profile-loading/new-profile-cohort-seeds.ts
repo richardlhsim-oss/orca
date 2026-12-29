@@ -18,7 +18,7 @@ export const NEW_PROFILE_COHORT_SEEDS = {
   tabSwitchKeybindingSeed: 'done',
   searchKeybindingSeed: 'done',
   nonMacSearchKeybindingSeed: 'done',
-  nativeChatMarkNewMessages: false,
+  nativeChatMarkNewMessages: true,
   nativeChatQueueFollowUps: false,
   nativeChatComposerDetails: true,
   nativeChatContinueInTerminalButton: false,

@@ -15,6 +15,7 @@ import {
   useNativeChatMessageRevealAnswer,
   type NativeChatRevealMessage
 } from '../../native-chat/composer/reply/native-chat-reply-context'
+import { useSendHold } from '@/my-orca/unread/use-send-hold'
 import { useBotTranscriptReaderAnchor } from './use-bot-transcript-reader-anchor'
 import type { BotGroupTranscriptRows } from '../groups/bot-group-transcript-rows'
 
@@ -47,6 +48,7 @@ export function useBotTranscriptFollow({
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const [marks] = useState(createProgrammaticScrollMarks)
+  const sendHold = useSendHold()
   const scrollTo = useCallback(
     (offset: number) => {
       const element = scrollRef.current
@@ -88,7 +90,7 @@ export function useBotTranscriptFollow({
       },
       [scrollTo]
     ),
-    isAlignPending: useCallback(() => false, []),
+    isAlignPending: sendHold.held,
     scrollToEnd: useCallback(() => scrollTo(scrollRef.current?.scrollHeight ?? 0), [scrollTo]),
     restoreScrollOffset: scrollTo,
     consumeProgrammaticScroll: useCallback(
@@ -139,11 +141,21 @@ export function useBotTranscriptFollow({
     [followScroll, recordAnchor]
   )
   const reader = useNativeChatReaderScrollInput(scrollRef, {
-    onReaderScroll,
+    onReaderScroll: useCallback(() => {
+      sendHold.release()
+      onReaderScroll()
+    }, [onReaderScroll, sendHold]),
     onLeaveEnd: scroll.readerLeavesEnd,
     onScrollGesture: scroll.forwardedGesture
   })
-  const { scrollMessageToTop } = scroll
+  const { scrollMessageToTop, scrollToBottom, isFollowingEnd } = scroll
+  const followSend = useCallback(() => {
+    if (isFollowingEnd()) {
+      scrollToBottom()
+    } else {
+      sendHold.hold()
+    }
+  }, [isFollowingEnd, scrollToBottom, sendHold])
   const revealMessage = useCallback(
     ({ messageId }: NativeChatRevealMessage, probe: boolean) => {
       const row = contentRef.current?.querySelector<HTMLElement>(
@@ -179,6 +191,8 @@ export function useBotTranscriptFollow({
     toolRunScroll,
     showJump: scroll.showJump,
     jumpToLatest: scroll.scrollToBottom,
+    /** After the owner's own send: only a reader already at the end follows it. */
+    followSend,
     repinIfFollowing: scroll.repinIfFollowing,
     isFollowingEnd: scroll.isFollowingEnd,
     readerAtEnd: scroll.readerAtEnd,

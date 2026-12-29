@@ -17,6 +17,7 @@ import {
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import type { BotGroup } from '../../../../../shared/bots/groups/bot-group'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
+import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
 import { MessageRow } from '../../native-chat/messages/rows/NativeChatMessageRow'
 import { measureNativeChatRowElement } from '../../native-chat/viewport/virtualization/use-native-chat-kept-row-sizes'
 import { useNativeChatRowMeasure } from '../../native-chat/viewport/virtualization/use-native-chat-row-measure'
@@ -68,7 +69,8 @@ export function BotGroupMessageList({
   onReply,
   revealRef,
   scrollMessageToTop,
-  unaskedOwnerIds
+  unaskedOwnerIds,
+  unread
 }: {
   messages: readonly TimelineMessage[]
   hostId: BotGroup['hostId']
@@ -97,6 +99,8 @@ export function BotGroupMessageList({
   scrollMessageToTop: (row: HTMLElement, edge?: 'start' | 'end', inset?: number) => void
   /** Owner posts whose stored turns and remote asks are both empty. */
   unaskedOwnerIds: ReadonlySet<string>
+  /** The first unread reply, which the "New" line sits above. */
+  unread: { divider: string | null; dismiss: () => void }
 }): React.JSX.Element {
   const virtualizerScrollOffset = useRef<(() => number | null | undefined) | null>(null)
   const { scrollMargin, sizerRef } = useNativeChatScrollMargin({
@@ -322,23 +326,33 @@ export function BotGroupMessageList({
                   <BotGroupPeerRequestLine message={message} />
                 )}
                 {message.turns.map((turn) => (
-                  <BotGroupTurn
-                    key={turn.operationId}
-                    hostId={hostId}
-                    groupId={groupId}
-                    threadId={threadId}
-                    turn={turn}
-                    line={line}
-                    tabId={tabId}
-                    isVisible={isVisible}
-                    files={fileContexts.get(turn.botId) ?? null}
-                    roomLinks={roomLinks}
-                    roomRows={roomRows}
-                    session={sessions.get(turn.sessionId)}
-                    onStop={onStop}
-                    onReply={onReply}
-                    scrollMessageToTop={scrollMessageToTop}
-                  />
+                  <Fragment key={turn.operationId}>
+                    {unread.divider === turn.operationId ? (
+                      <NativeChatNewRowsMarker
+                        marker={{
+                          key: turn.operationId,
+                          place: 'above-row',
+                          onDismiss: unread.dismiss
+                        }}
+                      />
+                    ) : null}
+                    <BotGroupTurn
+                      hostId={hostId}
+                      groupId={groupId}
+                      threadId={threadId}
+                      turn={turn}
+                      line={line}
+                      tabId={tabId}
+                      isVisible={isVisible}
+                      files={fileContexts.get(turn.botId) ?? null}
+                      roomLinks={roomLinks}
+                      roomRows={roomRows}
+                      session={sessions.get(turn.sessionId)}
+                      onStop={onStop}
+                      onReply={onReply}
+                      scrollMessageToTop={scrollMessageToTop}
+                    />
+                  </Fragment>
                 ))}
                 {message.remoteAsks?.map((ask) => (
                   <BotGroupRemoteAsk key={ask.requestId} ask={ask}>

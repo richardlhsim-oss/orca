@@ -5,7 +5,9 @@ import { NativeChatTranscriptViewport } from './NativeChatTranscriptViewport'
 import { useNativeChatToolRunScroll as useToolRunScroll } from './viewport/scroll/native-chat-transcript-scroll-context'
 import { NativeChatTranscriptColumn } from './NativeChatTranscriptColumn'
 import { NativeChatNewRowsAnnouncement } from './viewport/new-rows/NativeChatNewRowsMarker'
-import { useNativeChatNewRowsMarker } from './viewport/new-rows/native-chat-new-rows-marker'
+import { useTranscriptUnread } from '@/my-orca/unread/use-transcript-unread'
+import { UnreadJumpButton } from '@/my-orca/unread/UnreadJumpButton'
+import { useSendHold } from '@/my-orca/unread/use-send-hold'
 import { useNativeChatRowTypography } from './viewport/virtualization/use-native-chat-row-typography'
 import { useNativeChatShownRows } from './conversation/slots/use-native-chat-shown-rows'
 import { useCallback, useMemo, useRef } from 'react'
@@ -233,13 +235,14 @@ export function NativeChatMessageList({
     [transcript.slots, journalItems, stopping, journalSubmissions, latestTurn, hostWork]
   )
   const navigationRequest = useNativeChatNavigationRequest(slots, transcriptKey, isVisible)
-  const newRows = useNativeChatNewRowsMarker(
+  const newRows = useTranscriptUnread({
     slots,
-    waitingSlots,
-    expandedTurnIds,
-    isVisible && session.readCurrent === true,
-    transcriptKey
-  )
+    chatKey: subagentId === null && session.sessionId ? transcriptKey : null,
+    hasOlder: showOlderHistory,
+    isShowing: isVisible && session.readCurrent === true,
+    scrollRef
+  })
+  const sendHold = useSendHold()
   const transcriptWindow = useNativeChatTranscriptWindow({
     scrollRef,
     slots,
@@ -261,7 +264,7 @@ export function NativeChatMessageList({
     isVisible,
     turnToggleRevision,
     alignToViewportTop: transcriptWindow.alignToViewportTop,
-    isAlignPending: transcriptWindow.isAlignPending,
+    isAlignPending: () => sendHold.held() || transcriptWindow.isAlignPending(),
     scrollToEnd: transcriptWindow.scrollToEnd,
     restoreScrollOffset: transcriptWindow.restoreScrollOffset,
     consumeProgrammaticScroll: transcriptWindow.consumeProgrammaticScroll,
@@ -332,12 +335,13 @@ export function NativeChatMessageList({
   const onReaderScroll = useCallback(
     (gesture?: ReaderGesture) => {
       navigation.beginNavigation()
+      sendHold.release()
       transcriptScroll.recordReaderScroll()
       if (gesture && readerGestureDirection(gesture) !== 1) {
         askForOlder()
       }
     },
-    [navigation, transcriptScroll, askForOlder]
+    [navigation, transcriptScroll, askForOlder, sendHold]
   )
   const readerInput = useNativeChatReaderScrollInput(scrollRef, {
     onReaderScroll,
@@ -347,7 +351,8 @@ export function NativeChatMessageList({
     onScrollGesture: transcriptScroll.forwardedGesture
   })
   useNativeChatMessageListHandle(ref, {
-    readerAtEnd,
+    readerAtEnd: transcriptScroll.isFollowingEnd,
+    onStay: sendHold.hold,
     navigation,
     scrollToBottom,
     onSent: newRows.dismiss,
@@ -389,11 +394,14 @@ export function NativeChatMessageList({
             onJump={navigation.jumpToLatest}
             besideJump={
               isVisible && (
-                <NativeChatNeedsYouIsland
-                  slots={slots}
-                  range={transcriptWindow.visibleRange}
-                  scrollRef={scrollRef}
-                />
+                <>
+                  <NativeChatNeedsYouIsland
+                    slots={slots}
+                    range={transcriptWindow.visibleRange}
+                    scrollRef={scrollRef}
+                  />
+                  <UnreadJumpButton unread={newRows.unread} onJump={navigation.revealItem} />
+                </>
               )
             }
             label={scope.regionLabel}

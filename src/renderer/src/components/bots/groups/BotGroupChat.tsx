@@ -1,3 +1,5 @@
+import { UnreadJumpButton } from '@/my-orca/unread/UnreadJumpButton'
+import { useGroupUnread } from '@/my-orca/unread/use-group-unread'
 import { BotGroupStart } from './BotGroupChatStart'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { botGroupReplyDraft } from '../../../../../shared/bots/groups/bot-group-mentions'
@@ -240,7 +242,14 @@ export function BotGroupChat({
     [roomScope, group, localBots]
   )
 
-  const { jumpToLatest, scrollMessageToTop } = follow
+  const { jumpToLatest, followSend, scrollMessageToTop } = follow
+  const unread = useGroupUnread({
+    roomId,
+    messages,
+    hasOlder: data?.hasEarlier === true,
+    isVisible,
+    scrollRef
+  })
   // This visit takes a notification click's request from the tab, so leaving the room ends it.
   const [asked, setAsked] = useNativeChatViewState<object | null>('bot-group-show-latest', null)
   const [latestAsked, setLatestAsked] = useState<object | null>(null)
@@ -260,9 +269,9 @@ export function BotGroupChat({
   const onSent = useCallback(
     (message: BotGroupMessage) => {
       apply({ kind: 'sent', message })
-      jumpToLatest()
+      followSend()
     },
-    [apply, jumpToLatest]
+    [apply, followSend]
   )
   const { transport, post, pendingPost, retryPendingPost, discardPendingPost } =
     useBotGroupComposerTransport({
@@ -273,7 +282,7 @@ export function BotGroupChat({
       chosen,
       onSent,
       onError: setError,
-      onSubmitted: jumpToLatest
+      onSubmitted: followSend
     })
   const pendingRow = pendingPost && !ownerRows.has(pendingPost.id) ? pendingPost : null
   return (
@@ -303,6 +312,12 @@ export function BotGroupChat({
               forwardedGesture={follow.forwardedGesture}
               showJump={follow.showJump}
               onJump={follow.jumpToLatest}
+              besideJump={
+                <UnreadJumpButton
+                  unread={unread.unread}
+                  onJump={(key) => revealRow.current?.(key)}
+                />
+              }
               deferToolRunMount
               memoryKey={`bot-group:${roomId}`}
               overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
@@ -362,6 +377,7 @@ export function BotGroupChat({
                       revealRef={revealRow}
                       scrollMessageToTop={scrollMessageToTop}
                       unaskedOwnerIds={unaskedOwnerIds}
+                      unread={unread}
                     />
                   )}
                   {data && pendingRow ? (
