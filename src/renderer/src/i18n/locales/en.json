@@ -37160,6 +37160,10 @@
     "noTypedSources": "No issues or pull requests yet"
   },
   "myOrca": {
+    "tabList": {
+      "unread": "Unread",
+      "title": "Open tabs"
+    },
     "unread": {
       "jump": "Go to the first unread message",
       "count": "{{value0}} unread"

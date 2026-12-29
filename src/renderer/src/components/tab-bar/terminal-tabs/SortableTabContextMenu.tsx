@@ -15,6 +15,7 @@ import type { NativeChatTabSession } from '../session-actions/tab-session-histor
 import { CopyTabIdMenuItem } from '../pane-actions/CopyTabIdMenuItem'
 import { useAllowAutoClose } from './use-allow-auto-close'
 import { CloseSplitPaneMenuItem } from '../pane-actions/CloseSplitPaneMenuItem'
+import { OpenTabMenuSection } from '@/my-orca/tab-list/OpenTabMenuSection'
 import { TabColorPickerRow } from './TabColorPickerRow'
 
 type SortableTabContextMenuProps = {
@@ -99,6 +100,8 @@ export function SortableTabContextMenu({
 
   return (
     <ContextMenuContent animation="none" className="max-w-[calc(100vw-1rem)] whitespace-nowrap">
+      {/* Only a bot's Home cannot be closed. */}
+      {closable ? null : <OpenTabMenuSection />}
       <TerminalTabSplitMenuSection
         unifiedTabId={unifiedTabId}
         groupId={groupId}

@@ -31,6 +31,7 @@ import { buildTabDropIndicators } from './model/tab-bar-item-model'
 import { findPinnedHomeTabId, stripSortableIdsWithoutPinnedHome } from './model/pinned-home-tab'
 import { withPinnedHomeFirst } from '@/lib/workspace/tabs/order/pinned-home-order'
 import { resolveRenderedTabStrip } from './strip/rendered-tab-strip'
+import { OpenTabListContext, useOpenTabListValue } from '@/my-orca/tab-list/open-tab-list-context'
 import type { TabPinOptions } from '@/store/slices/tabs/tabs-slice-contract'
 
 const EMPTY_ROWS: readonly ClientHostedBrowserRow[] = []
@@ -179,6 +180,20 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
     end: tabStripNavigation.tabStripOverflowState.canScrollEnd
   })
 
+  const openTabs = useOpenTabListValue({
+    items: orderedItems,
+    rows: clientHostedBrowserRows,
+    homeId: pinnedHomeId,
+    currentId: activeClientHostedBrowserRowId ?? itemProjection.activeVisibleTabId,
+    generatedTitles: runtime.generatedTabTitlesEnabled,
+    terminalTitles: itemProjection.disambiguatedTerminalTitles,
+    actions: itemActions,
+    stripRef: tabStripNavigation.tabStripRef,
+    worktreeId,
+    groupId: runtime.resolvedGroupId,
+    groupActiveTabId: props.groupActiveTabId ?? null
+  })
+
   const surface = renderTabBarSurface(
     {
       props,
@@ -204,7 +219,11 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
     },
     t
   )
-  return <TabStripTooltipProvider>{surface}</TabStripTooltipProvider>
+  return (
+    <OpenTabListContext value={openTabs}>
+      <TabStripTooltipProvider>{surface}</TabStripTooltipProvider>
+    </OpenTabListContext>
+  )
 }
 
 export default React.memo(TabBarInner)
