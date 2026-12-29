@@ -45,6 +45,7 @@ import { useBotItemBackFocus } from '../items/use-bot-item-back-focus'
 import { useBotGroupItems } from './use-bot-group-items'
 import { useBotGroupItemsScope } from './use-bot-group-items-scope'
 import type { BotNeedView } from '../needs-you/use-bot-now'
+import { NeedsYouPanel, NeedsYouSwitch, type NeedsYouView } from '@/my-orca/needs-you/NeedsYouPanel'
 import { useRightSidebarGutterResize } from '@/components/right-sidebar/layout/right-sidebar-gutter-resize'
 
 // Each group's open item's member for the app session, beside the walk's own memory of the item: a
@@ -144,6 +145,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     setReturnTo(left ? botItemWalkReturnRow(left.walk, left.uid, listed) : null)
   }
   const scroll = React.useRef<HTMLDivElement | null>(null)
+  const [itemsView, setItemsView] = useState<NeedsYouView>('needs-you')
   const gutterResize = useRightSidebarGutterResize(scroll)
   const filteredBots = members.filter((bot) => filter.botIds?.includes(bot.id))
   const shownBots = members.filter((bot) => shownFilter.botIds?.includes(bot.id))
@@ -362,7 +364,37 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
               ) : null
             }
           />
-          <fieldset disabled={offline} className="contents">
+          <NeedsYouSwitch
+            view={itemsView}
+            onView={setItemsView}
+            count={merged.list.groups.needs_you.length}
+          />
+          {itemsView === 'needs-you' ? (
+            <BotItemRoomContext value={group}>
+              <NeedsYouPanel
+                items={merged.list.groups.needs_you}
+                botOf={merged.botOf}
+                named
+                now={clock}
+                read={{
+                  state: merged.ready ? 'ready' : merged.failedRetry ? 'failed' : 'loading',
+                  retry: merged.failedRetry ?? (() => {})
+                }}
+                offline={offline}
+                otherRequests={merged.needs.length}
+                focusUid={returnTo}
+                onOpen={(item) => {
+                  const owner = merged.botOf(item)
+                  openItem(item.uid, owner.id, owner.hostId)
+                }}
+                onShowAll={() => setItemsView('all')}
+              />
+            </BotItemRoomContext>
+          ) : null}
+          <fieldset
+            disabled={offline}
+            className={itemsView === 'needs-you' ? 'hidden' : 'contents'}
+          >
             {/* A member's kept rows show while its refresh failed: say so above them, with Retry. */}
             {merged.ready && merged.failedRetry ? (
               <BotItemsReadFailed stale onRetry={merged.failedRetry} />

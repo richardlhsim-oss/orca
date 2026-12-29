@@ -86,6 +86,7 @@ import {
   useBotItemsShownGroups,
   useBotItemsShownRead
 } from '../items/list/use-bot-items-shown-list'
+import { NeedsYouPanel, NeedsYouSwitch, type NeedsYouView } from '@/my-orca/needs-you/NeedsYouPanel'
 import { useRightSidebarGutterResize } from '@/components/right-sidebar/layout/right-sidebar-gutter-resize'
 
 /** Focus after the panel shows Activity again: the gear that opened settings. */
@@ -219,7 +220,8 @@ function BotActivityTab({
   const seenAtOpen = useBotItemsSeenMark(bot, shown.read, shownRead.landed)
   const list = useBotItemsShownGroups(bot, shown, filter, clock, seenAtOpen ?? '')
   const scroll = React.useRef<HTMLDivElement | null>(null)
-  const canSearch = Boolean(list.read && list.items.length > 0)
+  const [itemsView, setItemsView] = useState<NeedsYouView>('needs-you')
+  const canSearch = Boolean(itemsView === 'all' && list.read && list.items.length > 0)
   const search = useBotItemsSearch({
     groups: list.groups,
     panelRef: scroll,
@@ -364,12 +366,33 @@ function BotActivityTab({
             ) : null
           }
         />
+        <NeedsYouSwitch
+          view={itemsView}
+          onView={(view) => {
+            search.dismiss()
+            setItemsView(view)
+          }}
+          count={list.read ? list.groups.needs_you.length : 0}
+        />
         {search.open ? <BotItemsSearchBar search={search} /> : null}
       </BotPanelStickyHeader>
+      {itemsView === 'needs-you' ? (
+        <NeedsYouPanel
+          items={list.groups.needs_you}
+          botOf={() => bot}
+          now={clock}
+          read={{ state: list.read ? 'ready' : shownRead.state, retry: shownRead.retry }}
+          offline={offline}
+          otherRequests={asks.needs.length}
+          focusUid={returnTo}
+          onOpen={openListed}
+          onShowAll={() => setItemsView('all')}
+        />
+      ) : null}
       {/* Items act for a teammate as for the owner; only the agent's settings stay the owner's. */}
       <fieldset
         disabled={offline}
-        className={`contents ${search.open ? BOT_PANEL_STICKY_HEADER_SEARCH_CLEARANCE : BOT_PANEL_STICKY_HEADER_CLEARANCE}`}
+        className={`${itemsView === 'needs-you' ? 'hidden' : 'contents'} ${search.open ? BOT_PANEL_STICKY_HEADER_SEARCH_CLEARANCE : BOT_PANEL_STICKY_HEADER_CLEARANCE}`}
       >
         {list.read ? (
           <BotItemsFilterChips

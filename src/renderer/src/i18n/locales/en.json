@@ -37160,6 +37160,24 @@
     "noTypedSources": "No issues or pull requests yet"
   },
   "myOrca": {
+    "needsYou": {
+      "open": "Open item",
+      "gone": "No longer needs you",
+      "view": "Items to show",
+      "needsYou": "Needs you",
+      "all": "All items",
+      "search": "Search items that need you",
+      "empty": "No items need you.",
+      "searching": "Searching comments…",
+      "noMatches": "No items that need you match “{{query}}”.",
+      "clearSearch": "Clear search",
+      "sort": "Change the order",
+      "recent": "Most recent",
+      "alphabetical": "A to Z",
+      "collapseAll": "Collapse all",
+      "expandAll": "Expand all",
+      "otherRequests": "Other requests waiting for you: {{value0}}"
+    },
     "tabList": {
       "unread": "Unread",
       "title": "Open tabs"
