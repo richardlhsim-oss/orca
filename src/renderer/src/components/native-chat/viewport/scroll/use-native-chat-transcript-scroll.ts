@@ -23,6 +23,7 @@ import type {
 } from './native-chat-transcript-scroll-types'
 import { followedChats } from '@/my-orca/stay-put/followed-chats'
 import { createFollowStops } from '@/my-orca/stay-put/follow-target'
+import { announceLeftEnd } from '@/my-orca/stay-put/left-end'
 import { useStayPut } from '@/my-orca/stay-put/use-stay-put'
 import {
   nativeChatRowDrawnAbove,
@@ -103,6 +104,7 @@ export function useNativeChatTranscriptScroll({
     // Replace a pending virtualizer target before the browser applies the gesture.
     reconcileReaderScroll(true)
     syncScrollState()
+    announceLeftEnd(element)
   }, [onLeaveEnd, reconcileReaderScroll, scrollRef, syncScrollState])
 
   const followFreelyUntilRef = useRef(0)
@@ -371,12 +373,18 @@ export function useNativeChatTranscriptScroll({
       followingRef.current = false
       onLeaveEnd?.()
       alignToViewportTop(element, edge, inset)
+      announceLeftEnd(scrollRef.current)
       onAppScroll?.(Number.POSITIVE_INFINITY)
       // Only a reader coming back lands inside a row.
       if (edge !== 'start' || inset === undefined || inset < 0) {
         return
       }
       if (followedChats.comeBack(transcriptKey)) {
+        const scroller = scrollRef.current
+        if (scroller) {
+          const above = scroller.getBoundingClientRect().top - scroller.scrollTop
+          stops.sort(unreadStarts?.() ?? [], element.getBoundingClientRect().top - above + inset)
+        }
         followingRef.current = true
         onReturnToEnd?.()
         followTo()
@@ -397,7 +405,9 @@ export function useNativeChatTranscriptScroll({
       opening,
       place,
       scrollRef,
-      transcriptKey
+      stops,
+      transcriptKey,
+      unreadStarts
     ]
   )
 

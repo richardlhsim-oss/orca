@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react'
+import { LEFT_END_EVENT } from '@/my-orca/stay-put/left-end'
 import type { HistoryJumpResult } from './use-native-chat-history-jump'
 import { nativeChatRowDrawnAbove } from '../virtualization/use-native-chat-viewport-align'
 import {
@@ -184,8 +185,10 @@ export function useNativeChatReadingPosition({
       }
     }
     container.addEventListener('scroll', onScroll, { passive: true })
+    container.addEventListener(LEFT_END_EVENT, onScroll)
     return () => {
       container.removeEventListener('scroll', onScroll)
+      container.removeEventListener(LEFT_END_EVENT, onScroll)
       cancelAnimationFrame(frame)
     }
   }, [isVisible, ready, tab, key, scrollRef])
@@ -202,7 +205,7 @@ export function useNativeChatReadingPosition({
       }
       const cached = cachedDetachedRef.current
       const next =
-        cached?.position && cached.tabId === tab.tabId && cached.key === key
+        cached && cached.tabId === tab.tabId && cached.key === key
           ? cached.position
           : container && !latest.current.readerAtEnd()
             ? readingPositionOf(

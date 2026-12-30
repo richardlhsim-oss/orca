@@ -15,7 +15,7 @@ const noop = (): void => {}
 
 /** A chat 3000 px long whose content grows below, as a reply streams in. */
 function openChat(startsAtUnread: number[] = []) {
-  const page = { height: 3000, top: 0 }
+  const page = { height: 3000, top: 0, chat: 'chat' }
   const scroller = document.createElement('div')
   const maxTop = (): number => Math.max(0, page.height - VIEW)
   Object.defineProperties(scroller, {
@@ -57,7 +57,7 @@ function openChat(startsAtUnread: number[] = []) {
         return isOwn
       },
       reconcileReaderScroll: noop,
-      transcriptKey: 'chat',
+      transcriptKey: page.chat,
       unreadStarts: () => startsAtUnread.map((at) => ({ key: String(at), at }))
     }
     scroll = useNativeChatTranscriptScroll(options)
@@ -76,7 +76,11 @@ function openChat(startsAtUnread: number[] = []) {
     useNativeChatMessageListHandle(ref, handle)
     return null
   }
-  render(createElement(Chat))
+  const { rerender } = render(createElement(Chat))
+  const show = (chat: string): void => {
+    page.chat = chat
+    rerender(createElement(Chat))
+  }
   const scrolled = (): void =>
     act(() => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only nativeEvent.
@@ -96,6 +100,14 @@ function openChat(startsAtUnread: number[] = []) {
       scrolled()
     },
     send: () => act(() => ref.current?.revealLatest()),
+    leave: () => show('other'),
+    /** Back to where the owner was, `inset` px into a row; the rows are not measured yet. */
+    comeBack: (row: number, inset: number) => {
+      show('chat')
+      const element = document.createElement('div')
+      element.getBoundingClientRect = () => new DOMRect(0, row - page.top, 700, 1000)
+      act(() => scroll?.scrollMessageToTop(element, 'start', inset))
+    },
     /** The list moves itself while it measures its rows. */
     slipTo: (offset: number) => {
       page.height = offset + VIEW
@@ -167,6 +179,21 @@ describe('sending a message', () => {
     chat.wheelTo(2400)
     chat.grow(675)
     chat.slipTo(3083)
+    chat.grow(2000)
+    expect(chat.top()).toBe(3080)
+  })
+
+  it('never goes back to an unread message the owner had passed before leaving the chat', () => {
+    const unread = [500, 2000]
+    const chat = openChat(unread)
+    chat.wheelTo(1000)
+    chat.wheelTo(2400)
+    chat.leave()
+    chat.slipTo(300)
+    chat.comeBack(2000, 400)
+    chat.grow(2100)
+    expect(chat.top()).toBe(2400)
+    unread.push(3080)
     chat.grow(2000)
     expect(chat.top()).toBe(3080)
   })

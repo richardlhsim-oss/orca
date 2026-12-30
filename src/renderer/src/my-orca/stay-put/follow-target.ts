@@ -4,6 +4,8 @@ export type MessageStart = { key: string; at: number }
 export type FollowStops = {
   /** Following begins at `scrollTop`: messages that start above it were skipped by the owner. */
   begin: () => void
+  /** Sorts messages not seen before into those ahead of `from` and those the owner has passed. */
+  sort: (starts: readonly MessageStart[], from: number) => void
   /** Where following may move the view: to the end, or only until the first message the owner has
    *  not read reaches the top. */
   target: (move: {
@@ -15,22 +17,23 @@ export type FollowStops = {
   }) => { offset: number; stops: boolean }
 }
 
-/** The list also moves itself while its rows are measured and can pass a start by a few pixels, so a
- *  message once ahead of the view stays one to stop at. */
+/** The list also moves itself while its rows are measured, so a message once ahead of the view stays
+ *  one to stop at, and one already passed never becomes one. */
 export function createFollowStops(): FollowStops {
-  const ahead = new Set<string>()
-  return {
-    begin: () => ahead.clear(),
-    target: ({ scrollTop, end, wanted = end, starts }) => {
-      let limit = Number.POSITIVE_INFINITY
-      for (const { key, at } of starts) {
-        if (at >= scrollTop - 1) {
-          ahead.add(key)
-        }
-        if (ahead.has(key)) {
-          limit = Math.min(limit, at)
-        }
+  const isAhead = new Map<string, boolean>()
+  const sort: FollowStops['sort'] = (starts, from) => {
+    for (const { key, at } of starts) {
+      if (!isAhead.has(key)) {
+        isAhead.set(key, at >= from - 1)
       }
+    }
+  }
+  return {
+    begin: () => isAhead.clear(),
+    sort,
+    target: ({ scrollTop, end, wanted = end, starts }) => {
+      sort(starts, scrollTop)
+      const limit = Math.min(...starts.filter(({ key }) => isAhead.get(key)).map(({ at }) => at))
       const offset = Math.min(wanted, end)
       return limit <= offset ? { offset: limit, stops: true } : { offset, stops: false }
     }
