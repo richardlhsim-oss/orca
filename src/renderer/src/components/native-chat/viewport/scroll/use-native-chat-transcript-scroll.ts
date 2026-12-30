@@ -52,6 +52,7 @@ export function useNativeChatTranscriptScroll({
   transcriptKey,
   isLoaded = true,
   unreadStarts,
+  startOfRow,
   onAppScroll
 }: NativeChatTranscriptScrollOptions): NativeChatTranscriptScroll {
   const [showJumpState, setShowJumpState] = useState({ key: transcriptKey, value: false })
@@ -187,7 +188,8 @@ export function useNativeChatTranscriptScroll({
         (row, top) =>
           performApplicationScroll(() =>
             alignToViewportTop(row, 'start', nativeChatRowDrawnAbove(row) - top)
-          )
+          ),
+        startOfRow
       )
     }
     if (!isLanding) {
@@ -202,7 +204,8 @@ export function useNativeChatTranscriptScroll({
     performApplicationScroll,
     place,
     restoreScrollOffset,
-    scrollRef
+    scrollRef,
+    startOfRow
   ])
 
   const followTo = useCallback(
@@ -375,8 +378,12 @@ export function useNativeChatTranscriptScroll({
       alignToViewportTop(element, edge, inset)
       announceLeftEnd(scrollRef.current)
       onAppScroll?.(Number.POSITIVE_INFINITY)
-      // Only a reader coming back lands inside a row.
-      if (edge !== 'start' || inset === undefined || inset < 0) {
+      // Only a reader coming back lands a row by an inset; a folded member keeps clear of the top.
+      if (
+        edge !== 'start' ||
+        inset === undefined ||
+        element.hasAttribute('data-native-chat-bot-fold-member')
+      ) {
         return
       }
       if (followedChats.comeBack(transcriptKey)) {

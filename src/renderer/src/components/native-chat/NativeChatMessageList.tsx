@@ -282,6 +282,7 @@ export function NativeChatMessageList({
     transcriptKey,
     isLoaded: slots.length > 0 && session.readCurrent !== false,
     unreadStarts: transcriptPlace.unreadStarts,
+    startOfRow: transcriptPlace.startOfRow,
     onAppScroll: newRows.appScrolled
   })
   const { showJump, onScroll, scrollToBottom, scrollMessageToTop, readerLeavesEnd } =

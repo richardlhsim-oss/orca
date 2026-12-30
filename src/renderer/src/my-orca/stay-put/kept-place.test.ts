@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createKeptPlace } from './kept-place'
 
 const VIEW = 600
@@ -45,8 +45,12 @@ function drawChat() {
   }
   const settle = (): void => {
     page.top = top()
-    place.restore(scroller, scrollTo, () => {})
-    place.remember(scroller, content)
+    const align = (row: HTMLElement, line: number): void =>
+      scrollTo(top() + row.getBoundingClientRect().top - line)
+    place.restore(scroller, scrollTo, align, () => rows.above + rows.spacer)
+    if (!place.isLanding()) {
+      place.remember(scroller, content)
+    }
   }
   return {
     rows,
@@ -55,12 +59,19 @@ function drawChat() {
     box,
     room,
     scrollToEnd: () => scrollTo(Number.POSITIVE_INFINITY),
+    returnTo: (line: number) => place.expect(scroller, last, line),
+    undraw: () => last.remove(),
+    draw: () => content.append(last),
     lineAt: () => rows.above - top()
   }
 }
 
 describe('keeping the place in a chat', () => {
-  afterEach(() => document.body.replaceChildren())
+  afterEach(() => {
+    document.body.replaceChildren()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
 
   /** Coming back: the last row is drawn first, then the rows the spacer stood for. */
   const comeBack = (chat: ReturnType<typeof drawChat>): void => {
@@ -100,5 +111,24 @@ describe('keeping the place in a chat', () => {
       chat.page.view = 500
       chat.settle()
     }
+  })
+  it('comes back to the line though the chat takes seconds to draw and then drops older messages', () => {
+    vi.useFakeTimers()
+    const frames: (() => void)[] = []
+    vi.stubGlobal('requestAnimationFrame', (draw: () => void) => frames.push(draw))
+    const chat = drawChat()
+    chat.rows.above = 4000
+    chat.returnTo(-150)
+    vi.advanceTimersByTime(3000)
+    frames.forEach((draw) => draw())
+    chat.settle()
+    expect(chat.lineAt()).toBe(-150)
+    // Older messages go, and the row being read is not drawn where the view ends up.
+    chat.rows.above = 1000
+    chat.undraw()
+    chat.settle()
+    chat.draw()
+    chat.settle()
+    expect(chat.lineAt()).toBe(-150)
   })
 })

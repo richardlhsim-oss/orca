@@ -5,7 +5,7 @@ const ROW = '[data-index], [data-native-chat-row-key], [data-bot-item-activity-s
 const MAX_DEPTH = 12
 /** Less of a row than this shows no line of it. */
 const LINE_PX = 16
-/** Rows drawn on arrival are measured for about this long. */
+/** Rows drawn on arrival are measured, and older pages dropped, for about this long. */
 const LANDING_MS = 1500
 
 /** The first row reaching below the top of the view; null while only the empty space that stands
@@ -41,7 +41,9 @@ export type KeptPlace = {
   restore: (
     scroller: Drawn,
     scrollTo: (offset: number) => void,
-    alignRow: (row: HTMLElement, top: number) => void
+    alignRow: (row: HTMLElement, top: number) => void,
+    /** Where a row not drawn now is expected to begin, in the scroller's content. */
+    startOfRow?: (key: string) => number | undefined
   ) => void
   trimRoom: (scroller: Drawn) => void
   dropRoom: (scroller: Drawn) => void
@@ -56,7 +58,13 @@ export function createKeptPlace(): KeptPlace {
   let landsUntil = 0
   let isBack = false
   const land = (): void => {
-    landsUntil = performance.now() + LANDING_MS
+    landsUntil = Number.POSITIVE_INFINITY
+    // A long chat can take seconds to draw, so the time counts from its first frame.
+    requestAnimationFrame(() => {
+      if (landsUntil === Number.POSITIVE_INFINITY) {
+        landsUntil = performance.now() + LANDING_MS
+      }
+    })
   }
   const setRoom = (scroller: HTMLElement, next: number): void => {
     if (next === room) {
@@ -123,11 +131,21 @@ export function createKeptPlace(): KeptPlace {
     },
     land,
     isLanding,
-    restore: (scroller, scrollTo, alignRow) => {
-      if (!held || !hasMeasurableViewport(scroller) || !isDrawn(scroller, held)) {
+    restore: (scroller, scrollTo, alignRow, startOfRow) => {
+      if (!held || !hasMeasurableViewport(scroller)) {
         return
       }
-      const { row, top } = held
+      const { top } = held
+      if (!isDrawn(scroller, held)) {
+        const key = held.row.dataset.nativeChatRowKey
+        const isGone = isBack && isLanding() && !held.row.isConnected
+        const start = isGone && key !== undefined ? startOfRow?.(key) : undefined
+        if (start !== undefined) {
+          scrollTo(start - top)
+        }
+        return
+      }
+      const { row } = held
       const slipped = isLanding() ? topOf(scroller, row) - top : clampedBy(scroller, held)
       const wanted = scroller.scrollTop + slipped
       if (isLanding() || slipped > 0) {

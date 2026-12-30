@@ -27,6 +27,8 @@ export type NativeChatTranscriptScrollOptions = {
   isLoaded?: boolean
   /** Where messages the owner has not read begin, in the scroller's content: following stops there. */
   unreadStarts?: () => readonly MessageStart[]
+  /** Where the row with this key begins, also while it is not drawn. */
+  startOfRow?: (key: string) => number | undefined
   /** The app moved the view, by this much. */
   onAppScroll?: (distance: number) => void
 }

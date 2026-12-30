@@ -19,7 +19,12 @@ export function useTranscriptPlace({
   deliveryNotices: ReadonlyMap<string, { sending?: boolean }> | undefined
   unpassed: readonly string[]
   rowStart: (index: number) => number | undefined
-}): { unreadStarts: () => readonly MessageStart[]; isSentShown: boolean; onSend: () => void } {
+}): {
+  unreadStarts: () => readonly MessageStart[]
+  startOfRow: (key: string) => number | undefined
+  isSentShown: boolean
+  onSend: () => void
+} {
   const laidOut = stageBesideStreamedText(slots)
   const sentKeys = useMemo(
     () =>
@@ -39,6 +44,10 @@ export function useTranscriptPlace({
     [laidOut, scrollRef]
   )
   const { isShown, onSend } = useSentNote({ scrollRef, sentKeys, rowOf })
+  const startOfRow = useCallback(
+    (key: string) => rowStart(nativeChatSlotIndexOf(laidOut, key)),
+    [laidOut, rowStart]
+  )
   const unreadStarts = useCallback(() => {
     const scroller = scrollRef.current
     if (!scroller) {
@@ -47,11 +56,9 @@ export function useTranscriptPlace({
     const top = scroller.getBoundingClientRect().top - scroller.scrollTop
     return unpassed.flatMap((key) => {
       const row = rowOf(key)
-      const start = row
-        ? row.getBoundingClientRect().top - top
-        : rowStart(nativeChatSlotIndexOf(laidOut, key))
+      const start = row ? row.getBoundingClientRect().top - top : startOfRow(key)
       return start === undefined ? [] : [{ key, at: start }]
     })
-  }, [laidOut, rowOf, rowStart, scrollRef, unpassed])
-  return { unreadStarts, isSentShown: isShown, onSend }
+  }, [rowOf, scrollRef, startOfRow, unpassed])
+  return { unreadStarts, startOfRow, isSentShown: isShown, onSend }
 }
