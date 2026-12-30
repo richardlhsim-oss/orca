@@ -1,5 +1,6 @@
 import type { RefObject, UIEventHandler } from 'react'
 import type { ReaderGesture, ScrollGeometry } from './native-chat-autoscroll'
+import type { MessageStart } from '@/my-orca/stay-put/follow-target'
 import type { NativeChatAlignEdge } from '../virtualization/use-native-chat-viewport-align'
 
 export type NativeChatTranscriptScrollOptions = {
@@ -25,7 +26,7 @@ export type NativeChatTranscriptScrollOptions = {
   /** The newest messages are drawn. */
   isLoaded?: boolean
   /** Where messages the owner has not read begin, in the scroller's content: following stops there. */
-  unreadStarts?: () => readonly number[]
+  unreadStarts?: () => readonly MessageStart[]
   /** The app moved the view, by this much. */
   onAppScroll?: (distance: number) => void
 }

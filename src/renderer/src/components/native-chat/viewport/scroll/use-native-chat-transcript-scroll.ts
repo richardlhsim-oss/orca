@@ -22,7 +22,7 @@ import type {
   NativeChatTranscriptScrollOptions
 } from './native-chat-transcript-scroll-types'
 import { followedChats } from '@/my-orca/stay-put/followed-chats'
-import { followTarget } from '@/my-orca/stay-put/follow-target'
+import { createFollowStops } from '@/my-orca/stay-put/follow-target'
 import { useStayPut } from '@/my-orca/stay-put/use-stay-put'
 import {
   nativeChatRowDrawnAbove,
@@ -106,6 +106,7 @@ export function useNativeChatTranscriptScroll({
   }, [onLeaveEnd, reconcileReaderScroll, scrollRef, syncScrollState])
 
   const followFreelyUntilRef = useRef(0)
+  const [stops] = useState(createFollowStops)
   const isOpeningRef = useRef<() => boolean>(() => true)
   /** Moves towards the end; true once an unread message stopped it. */
   const moveToEnd = useCallback(
@@ -117,7 +118,7 @@ export function useNativeChatTranscriptScroll({
       const before = element.scrollTop
       const passesUnread =
         isOpeningRef.current() || performance.now() < followFreelyUntilRef.current
-      const target = followTarget({
+      const target = stops.target({
         scrollTop: before,
         end: element.scrollHeight - element.clientHeight,
         wanted,
@@ -131,7 +132,7 @@ export function useNativeChatTranscriptScroll({
       onAppScroll?.(Math.abs(element.scrollTop - before))
       return target.stops
     },
-    [onAppScroll, restoreScrollOffset, scrollRef, scrollToEnd, unreadStarts]
+    [onAppScroll, restoreScrollOffset, scrollRef, scrollToEnd, stops, unreadStarts]
   )
 
   const { clearForwardedScroll, observeForwardedMovement, forwardedGesture, deferPinIfForwarding } =
@@ -178,13 +179,13 @@ export function useNativeChatTranscriptScroll({
       return
     }
     if (!hand.isMoving()) {
-      place.restore(scrollRef.current, (offset, row, top) =>
-        performApplicationScroll(() =>
-          // Aligned to its row, a landing outlasts the measuring of the rows above it.
-          isLanding
-            ? alignToViewportTop(row, 'start', nativeChatRowDrawnAbove(row) - top)
-            : restoreScrollOffset(offset)
-        )
+      place.restore(
+        scrollRef.current,
+        (offset) => performApplicationScroll(() => restoreScrollOffset(offset)),
+        (row, top) =>
+          performApplicationScroll(() =>
+            alignToViewportTop(row, 'start', nativeChatRowDrawnAbove(row) - top)
+          )
       )
     }
     if (!isLanding) {
@@ -220,11 +221,14 @@ export function useNativeChatTranscriptScroll({
       if (stopped) {
         opening.done()
         readerLeavesEnd()
+        place.remember(scrollRef.current, contentRef.current)
+        place.land()
       }
       return !stopped
     },
     [
       clearForwardedScroll,
+      contentRef,
       deferPinIfForwarding,
       moveToEnd,
       opening,
@@ -263,6 +267,7 @@ export function useNativeChatTranscriptScroll({
       })
       if (wasFollowing !== followingRef.current) {
         opening.done()
+        stops.begin()
       }
       if (wasFollowing && !followingRef.current) {
         clearForwardedScroll()
@@ -297,6 +302,7 @@ export function useNativeChatTranscriptScroll({
       readerReturn,
       reconcileReaderScroll,
       scrollRef,
+      stops,
       followTo,
       syncScrollState,
       takePendingApplicationGeometry
@@ -311,10 +317,11 @@ export function useNativeChatTranscriptScroll({
     // Going to the latest passes unread messages; rows there are still measured on arrival.
     followFreelyUntilRef.current = performance.now() + JUMP_SETTLES_MS
     followingRef.current = true
+    stops.begin()
     followTo()
     setShowJump(false)
     onReturnToEnd?.()
-  }, [clearForwardedScroll, onReturnToEnd, followTo, setShowJump])
+  }, [clearForwardedScroll, onReturnToEnd, followTo, setShowJump, stops])
 
   const recordReaderScroll = useCallback(
     (gesture?: ReaderGesture) => {
@@ -333,12 +340,13 @@ export function useNativeChatTranscriptScroll({
       ) {
         opening.done()
         followingRef.current = true
+        stops.begin()
         followTo()
         setShowJump(false)
         onReturnToEnd?.()
       }
     },
-    [followTo, hand, onReturnToEnd, opening, readerReturn, scrollRef, setShowJump]
+    [followTo, hand, onReturnToEnd, opening, readerReturn, scrollRef, setShowJump, stops]
   )
 
   const stay = useCallback(() => {
@@ -415,6 +423,7 @@ export function useNativeChatTranscriptScroll({
     committedTranscriptKeyRef.current = transcriptKey
     if (swapped) {
       opening.reset()
+      stops.begin()
       place.dropRoom(scrollRef.current)
       followingRef.current = true
       detachedScrollTopRef.current = null
@@ -456,6 +465,7 @@ export function useNativeChatTranscriptScroll({
     restoreScrollOffset,
     scrollRef,
     showsTailRow,
+    stops,
     followTo,
     syncScrollState,
     takePendingApplicationGeometry,

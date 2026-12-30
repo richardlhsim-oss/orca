@@ -17,6 +17,7 @@ import {
   type NativeChatRevealMessage
 } from '../../native-chat/composer/reply/native-chat-reply-context'
 import { useBotTranscriptReaderAnchor } from './use-bot-transcript-reader-anchor'
+import type { MessageStart } from '@/my-orca/stay-put/follow-target'
 import type { BotGroupTranscriptRows } from '../groups/bot-group-transcript-rows'
 
 function noop(): void {}
@@ -48,7 +49,7 @@ export function useBotTranscriptFollow({
   /** The owner sent something. */
   onStay?: () => void
   isLoaded?: boolean
-  unreadStarts?: () => readonly number[]
+  unreadStarts?: () => readonly MessageStart[]
   onAppScroll?: (distance: number) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)

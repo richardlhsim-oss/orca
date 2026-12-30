@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import type { BotGroupMessage } from '#shared/bots/groups/bot-group'
 import type { ReaderGesture } from '@/components/native-chat/viewport/scroll/native-chat-autoscroll'
 import type { ChatUnread } from '../unread/use-chat-unread'
+import type { MessageStart } from './follow-target'
 import { useSentNote } from './use-sent-note'
 
 type Tracked = {
@@ -10,14 +11,14 @@ type Tracked = {
   noteSend: () => void
 }
 
-function startsOf({ unread, scroller }: Tracked): number[] {
+function startsOf({ unread, scroller }: Tracked): MessageStart[] {
   if (!scroller) {
     return []
   }
   const top = scroller.getBoundingClientRect().top - scroller.scrollTop
   return unread.unread.flatMap(({ key }) => {
     const row = scroller.querySelector(`[data-group-turn="${CSS.escape(key)}"]`)
-    return row ? [row.getBoundingClientRect().top - top] : []
+    return row ? [{ key, at: row.getBoundingClientRect().top - top }] : []
   })
 }
 

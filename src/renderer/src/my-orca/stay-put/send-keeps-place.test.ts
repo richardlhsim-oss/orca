@@ -58,7 +58,7 @@ function openChat(startsAtUnread: number[] = []) {
       },
       reconcileReaderScroll: noop,
       transcriptKey: 'chat',
-      unreadStarts: () => startsAtUnread
+      unreadStarts: () => startsAtUnread.map((at) => ({ key: String(at), at }))
     }
     scroll = useNativeChatTranscriptScroll(options)
     const { readerAtEnd, scrollToBottom } = scroll
@@ -96,6 +96,11 @@ function openChat(startsAtUnread: number[] = []) {
       scrolled()
     },
     send: () => act(() => ref.current?.revealLatest()),
+    /** The list moves itself while it measures its rows. */
+    slipTo: (offset: number) => {
+      page.height = offset + VIEW
+      scroller.scrollTop = offset
+    },
     grow: (by: number) => {
       page.height += by
       act(() => resized.forEach((notify) => notify()))
@@ -152,6 +157,16 @@ describe('sending a message', () => {
     expect(chat.top()).toBe(2600)
     chat.grow(2000)
     expect(chat.top()).toBe(3080)
+    chat.grow(2000)
+    expect(chat.top()).toBe(3080)
+  })
+
+  it('stops at that start even when the list slipped past it by itself', () => {
+    const chat = openChat([3080])
+    chat.wheelTo(1000)
+    chat.wheelTo(2400)
+    chat.grow(675)
+    chat.slipTo(3083)
     chat.grow(2000)
     expect(chat.top()).toBe(3080)
   })

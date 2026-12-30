@@ -3,6 +3,7 @@ import type { NativeChatTranscriptSlot } from '@/components/native-chat/conversa
 import { nativeChatSlotIndexOf } from '@/components/native-chat/conversation/slots/native-chat-transcript-slot-selection'
 import { nativeChatTranscriptSlotRow } from '@/components/native-chat/viewport/navigation/use-native-chat-rail-jump-landing'
 import { stageBesideStreamedText } from '#shared/agent-session/view/structured-agent-session-streamed-text-rows'
+import type { MessageStart } from './follow-target'
 import { useSentNote } from './use-sent-note'
 
 /** What keeps a windowed chat in place: where unread messages begin, and the note for a sent one. */
@@ -18,7 +19,7 @@ export function useTranscriptPlace({
   deliveryNotices: ReadonlyMap<string, { sending?: boolean }> | undefined
   unpassed: readonly string[]
   rowStart: (index: number) => number | undefined
-}): { unreadStarts: () => readonly number[]; isSentShown: boolean; onSend: () => void } {
+}): { unreadStarts: () => readonly MessageStart[]; isSentShown: boolean; onSend: () => void } {
   const laidOut = stageBesideStreamedText(slots)
   const sentKeys = useMemo(
     () =>
@@ -49,7 +50,7 @@ export function useTranscriptPlace({
       const start = row
         ? row.getBoundingClientRect().top - top
         : rowStart(nativeChatSlotIndexOf(laidOut, key))
-      return start === undefined ? [] : [start]
+      return start === undefined ? [] : [{ key, at: start }]
     })
   }, [laidOut, rowOf, rowStart, scrollRef, unpassed])
   return { unreadStarts, isSentShown: isShown, onSend }

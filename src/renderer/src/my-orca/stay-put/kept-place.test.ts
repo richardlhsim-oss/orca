@@ -45,7 +45,7 @@ function drawChat() {
   }
   const settle = (): void => {
     page.top = top()
-    place.restore(scroller, scrollTo)
+    place.restore(scroller, scrollTo, () => {})
     place.remember(scroller, content)
   }
   return {

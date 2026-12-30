@@ -5,7 +5,7 @@ const ROW = '[data-index], [data-native-chat-row-key], [data-bot-item-activity-s
 const MAX_DEPTH = 12
 /** Less of a row than this shows no line of it. */
 const LINE_PX = 16
-/** A chat come back to draws its rows again and measures them for about this long. */
+/** Rows drawn on arrival are measured for about this long. */
 const LANDING_MS = 1500
 
 /** The first row reaching below the top of the view; null while only the empty space that stands
@@ -35,11 +35,13 @@ export type KeptPlace = {
   remember: (scroller: Drawn, content: Drawn) => void
   /** Coming back to a chat: the row belongs `top` px below the top of the view. */
   expect: (scroller: Drawn, row: HTMLElement, top: number) => void
-  /** The chat is still being drawn after `expect`. */
+  /** Holds the remembered place through the measuring that follows an arrival. */
+  land: () => void
   isLanding: () => boolean
   restore: (
     scroller: Drawn,
-    scrollTo: (offset: number, row: HTMLElement, top: number) => void
+    scrollTo: (offset: number) => void,
+    alignRow: (row: HTMLElement, top: number) => void
   ) => void
   trimRoom: (scroller: Drawn) => void
   dropRoom: (scroller: Drawn) => void
@@ -52,6 +54,10 @@ export function createKeptPlace(): KeptPlace {
   let held: Held | null = null
   let room = 0
   let landsUntil = 0
+  let isBack = false
+  const land = (): void => {
+    landsUntil = performance.now() + LANDING_MS
+  }
   const setRoom = (scroller: HTMLElement, next: number): void => {
     if (next === room) {
       return
@@ -97,6 +103,7 @@ export function createKeptPlace(): KeptPlace {
   return {
     remember: (scroller, content) => {
       landsUntil = 0
+      isBack = false
       if (!content || !hasMeasurableViewport(scroller)) {
         held = null
         return
@@ -111,10 +118,12 @@ export function createKeptPlace(): KeptPlace {
     },
     expect: (scroller, row, top) => {
       held = scroller && { row, top, scrollTop: Number.POSITIVE_INFINITY, pane: paneOf(scroller) }
-      landsUntil = performance.now() + LANDING_MS
+      isBack = true
+      land()
     },
+    land,
     isLanding,
-    restore: (scroller, scrollTo) => {
+    restore: (scroller, scrollTo, alignRow) => {
       if (!held || !hasMeasurableViewport(scroller) || !isDrawn(scroller, held)) {
         return
       }
@@ -124,8 +133,14 @@ export function createKeptPlace(): KeptPlace {
       if (isLanding() || slipped > 0) {
         setRoom(scroller, neededRoom(scroller, wanted))
       }
-      if (Math.abs(slipped) > 0.5) {
-        scrollTo(wanted, row, top)
+      if (Math.abs(slipped) <= 0.5) {
+        return
+      }
+      if (isBack && isLanding()) {
+        // Aligned to its row, a landing outlasts the measuring of the rows above it.
+        alignRow(row, top)
+      } else {
+        scrollTo(wanted)
       }
     },
     trimRoom: (scroller) => {
