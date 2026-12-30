@@ -4,10 +4,10 @@ import {
   geometryOf,
   isNearBottom,
   NATIVE_CHAT_FOLLOW_REARM_PX,
+  type ReaderGesture,
   type ScrollGeometry
 } from '../../native-chat/viewport/scroll/native-chat-autoscroll'
 import { nativeChatDockFade } from '../../native-chat/appearance/native-chat-dock-fade'
-import type { ReaderGesture } from '../../native-chat/viewport/scroll/native-chat-autoscroll'
 import { useNativeChatReaderScrollInput } from '../../native-chat/viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatToolRunScroll } from '../../native-chat/viewport/scroll/native-chat-transcript-scroll-context'
 import { useNativeChatTranscriptScroll } from '../../native-chat/viewport/scroll/use-native-chat-transcript-scroll'

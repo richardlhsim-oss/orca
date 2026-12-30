@@ -23,19 +23,17 @@ function rowAtTop(scroller: HTMLElement, content: HTMLElement): HTMLElement {
   return node
 }
 
+type Drawn = HTMLElement | null
 export type KeptPlace = {
-  remember: () => void
-  restore: (scrollTo: (offset: number) => void) => void
-  dropRoom: () => void
+  remember: (scroller: Drawn, content: Drawn) => void
+  restore: (scroller: Drawn, scrollTo: (offset: number) => void) => void
+  dropRoom: (scroller: Drawn) => void
 }
 
 /** Near the end the browser has to move the view when the input box shrinks or rows fold, because
  *  there is nothing below to show. Empty room below the last row, for as long as it is needed,
  *  lets the view stay on the line being read. */
-export function createKeptPlace(
-  scrollerOf: () => HTMLElement | null,
-  contentOf: () => HTMLElement | null
-): KeptPlace {
+export function createKeptPlace(): KeptPlace {
   let held: { row: HTMLElement; top: number } | null = null
   let room = 0
   const setRoom = (scroller: HTMLElement, next: number): void => {
@@ -49,9 +47,7 @@ export function createKeptPlace(
   const neededRoom = (scroller: HTMLElement, scrollTop: number): number =>
     Math.max(0, Math.ceil(scrollTop + scroller.clientHeight - (scroller.scrollHeight - room)))
   return {
-    remember: () => {
-      const scroller = scrollerOf()
-      const content = contentOf()
+    remember: (scroller, content) => {
       if (!content || !hasMeasurableViewport(scroller)) {
         held = null
         return
@@ -59,8 +55,7 @@ export function createKeptPlace(
       const row = rowAtTop(scroller, content)
       held = { row, top: topOf(scroller, row) }
     },
-    restore: (scrollTo) => {
-      const scroller = scrollerOf()
+    restore: (scroller, scrollTo) => {
       if (!held?.row.isConnected || !hasMeasurableViewport(scroller)) {
         return
       }
@@ -74,9 +69,8 @@ export function createKeptPlace(
         setRoom(scroller, Math.min(room, neededRoom(scroller, scroller.scrollTop)))
       }
     },
-    dropRoom: () => {
+    dropRoom: (scroller) => {
       held = null
-      const scroller = scrollerOf()
       if (scroller) {
         setRoom(scroller, 0)
       }

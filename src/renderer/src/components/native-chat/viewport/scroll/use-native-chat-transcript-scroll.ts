@@ -170,10 +170,20 @@ export function useNativeChatTranscriptScroll({
       return
     }
     if (!hand.isMoving()) {
-      place.restore((offset) => performApplicationScroll(() => restoreScrollOffset(offset)))
+      place.restore(scrollRef.current, (offset) =>
+        performApplicationScroll(() => restoreScrollOffset(offset))
+      )
     }
-    place.remember()
-  }, [hand, isAlignPending, performApplicationScroll, place, restoreScrollOffset])
+    place.remember(scrollRef.current, contentRef.current)
+  }, [
+    contentRef,
+    hand,
+    isAlignPending,
+    performApplicationScroll,
+    place,
+    restoreScrollOffset,
+    scrollRef
+  ])
 
   const followTo = useCallback(
     (offset?: number) => {
@@ -185,7 +195,7 @@ export function useNativeChatTranscriptScroll({
         return false
       }
       clearForwardedScroll()
-      place.dropRoom()
+      place.dropRoom(scrollRef.current)
       let stopped = false
       performApplicationScroll(() => {
         stopped = moveToEnd(offset)
@@ -317,9 +327,9 @@ export function useNativeChatTranscriptScroll({
   const stay = useCallback(() => {
     opening.done()
     hand.rest()
-    place.remember()
+    place.remember(scrollRef.current, contentRef.current)
     readerLeavesEnd()
-  }, [hand, opening, place, readerLeavesEnd])
+  }, [contentRef, hand, opening, place, readerLeavesEnd, scrollRef])
 
   const repinIfFollowing = useCallback(() => {
     if (followingRef.current) {
@@ -331,14 +341,23 @@ export function useNativeChatTranscriptScroll({
     (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => {
       clearForwardedScroll()
       opening.done()
-      place.dropRoom()
+      place.dropRoom(scrollRef.current)
       hand.rest()
       followingRef.current = false
       onLeaveEnd?.()
       alignToViewportTop(element, edge, inset)
       onAppScroll?.(Number.POSITIVE_INFINITY)
     },
-    [alignToViewportTop, clearForwardedScroll, hand, onAppScroll, onLeaveEnd, opening, place]
+    [
+      alignToViewportTop,
+      clearForwardedScroll,
+      hand,
+      onAppScroll,
+      onLeaveEnd,
+      opening,
+      place,
+      scrollRef
+    ]
   )
 
   useNativeChatViewDisconnect(() => {
@@ -353,7 +372,7 @@ export function useNativeChatTranscriptScroll({
     committedTranscriptKeyRef.current = transcriptKey
     if (swapped) {
       opening.reset()
-      place.dropRoom()
+      place.dropRoom(scrollRef.current)
       followingRef.current = true
       detachedScrollTopRef.current = null
       previousGeometryRef.current = null
@@ -392,6 +411,7 @@ export function useNativeChatTranscriptScroll({
     place,
     observeVisibility,
     restoreScrollOffset,
+    scrollRef,
     showsTailRow,
     followTo,
     syncScrollState,

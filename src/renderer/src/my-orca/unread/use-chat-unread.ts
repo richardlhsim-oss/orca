@@ -110,7 +110,7 @@ export function useChatUnread({
     }
     return waitMs
   })
-  const [watch] = useState(() => ({ again: () => {} }))
+  const lookAgain = useRef(() => {})
   useEffect(() => {
     const scroller = scrollRef.current
     if (!reading || !scroller) {
@@ -130,7 +130,7 @@ export function useChatUnread({
         })
       }
     }
-    watch.again = again
+    lookAgain.current = again
     again()
     scroller.addEventListener('scroll', again, { passive: true })
     const resized = new ResizeObserver(again)
@@ -140,10 +140,10 @@ export function useChatUnread({
       window.clearTimeout(timer)
       scroller.removeEventListener('scroll', again)
       resized.disconnect()
-      watch.again = () => {}
+      lookAgain.current = () => {}
     }
-  }, [reading, scrollRef, watch])
-  useEffect(() => watch.again(), [unread, watch])
+  }, [reading, scrollRef])
+  useEffect(() => lookAgain.current(), [unread])
   // Coming back to a chat puts it on screen; the owner did not scroll there.
   useEffect(() => (enabled ? hand.away : undefined), [enabled, hand])
 
@@ -168,8 +168,8 @@ export function useChatUnread({
   )
   const ownerScrolled = useCallback(() => {
     hand.ownerScrolled()
-    watch.again()
-  }, [hand, watch])
+    lookAgain.current()
+  }, [hand])
   return {
     unread,
     isCounting,

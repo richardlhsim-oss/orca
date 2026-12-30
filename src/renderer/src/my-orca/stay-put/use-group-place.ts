@@ -38,11 +38,14 @@ export function useGroupPlace(stopLoading: () => void) {
     }),
     [stopLoading]
   )
-  return { follow, tracked }
+  const track = useCallback((next: Tracked) => {
+    tracked.current = next
+  }, [])
+  return { follow, track }
 }
 
 export function useGroupTracking(
-  tracked: React.RefObject<Tracked | null>,
+  track: (tracked: Tracked) => void,
   {
     scrollRef,
     messages,
@@ -65,7 +68,7 @@ export function useGroupTracking(
   )
   const { isShown, onSend } = useSentNote({ scrollRef, sentKeys, rowOf })
   useLayoutEffect(() => {
-    tracked.current = { unread, scroller: scrollRef.current, noteSend: onSend }
+    track({ unread, scroller: scrollRef.current, noteSend: onSend })
   })
   return isShown
 }

@@ -257,7 +257,7 @@ export function BotGroupChat({
     scrollRef,
     loadUntil: loadEarlierUntil
   })
-  const isSentShown = useGroupTracking(groupPlace.tracked, { scrollRef, messages, unread })
+  const isSentShown = useGroupTracking(groupPlace.track, { scrollRef, messages, unread })
   const goToNextUnread = useUnreadJump(
     unread,
     useCallback(
