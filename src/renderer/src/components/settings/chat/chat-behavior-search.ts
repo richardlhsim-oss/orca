@@ -101,20 +101,6 @@ export const getChatBehaviorEntriesByKey = createLocalizedCatalog(() => ({
       ['components.settings.nativeChat.queueSearchSteer', 'steer']
     ])
   },
-  scrollToLatestOnSend: {
-    targetSectionId: 'chat-scroll-to-latest-on-send',
-    title: translate(
-      'components.settings.nativeChat.scrollToLatestOnSendTitle',
-      'Scroll to latest when sending'
-    ),
-    description: translate(
-      'components.settings.nativeChat.scrollToLatestOnSendCopy',
-      'Follow the reply when you send a message, even if you’ve scrolled up.'
-    ),
-    keywords: searchKeywords([
-      ['components.settings.nativeChat.scrollToLatestOnSendSearchPosition', 'position']
-    ])
-  },
   markNewMessages: {
     targetSectionId: 'chat-mark-new-messages',
     title: translate('components.settings.nativeChat.markNewMessagesTitle', 'Mark new messages'),
