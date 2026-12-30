@@ -3,7 +3,7 @@ import { useNativeChatReaderReturn } from './use-native-chat-reader-return'
 import { useNativeChatTranscriptResize } from './use-native-chat-transcript-resize'
 import { useNativeChatForwardedScroll } from './use-native-chat-forwarded-scroll'
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { UIEventHandler } from 'react'
 import {
   distanceFromBottom,
@@ -21,9 +21,13 @@ import type {
   NativeChatTranscriptScroll,
   NativeChatTranscriptScrollOptions
 } from './native-chat-transcript-scroll-types'
+import { followedChats } from '@/my-orca/stay-put/followed-chats'
 import { followTarget } from '@/my-orca/stay-put/follow-target'
 import { useStayPut } from '@/my-orca/stay-put/use-stay-put'
-import type { NativeChatAlignEdge } from '../virtualization/use-native-chat-viewport-align'
+import {
+  nativeChatRowDrawnAbove,
+  type NativeChatAlignEdge
+} from '../virtualization/use-native-chat-viewport-align'
 import { nextKeyedTranscriptState } from '../keyed-transcript-state'
 
 const JUMP_SETTLES_MS = 700
@@ -148,8 +152,10 @@ export function useNativeChatTranscriptScroll({
     leaveEnd()
   }, [clearForwardedScroll, leaveEnd])
 
+  const holdPlaceRef = useRef(() => {})
   const stopFollowing = useCallback(() => {
     if (followingRef.current) {
+      holdPlaceRef.current()
       readerLeavesEnd()
     }
   }, [readerLeavesEnd])
@@ -163,19 +169,30 @@ export function useNativeChatTranscriptScroll({
   })
   useLayoutEffect(() => {
     isOpeningRef.current = opening.isOpen
-  }, [opening])
+    holdPlaceRef.current = () => place.remember(scrollRef.current, contentRef.current)
+  }, [contentRef, opening, place, scrollRef])
   /** The browser moved the view because the end came closer: put it back. */
   const keepPlace = useCallback(() => {
-    if (!isVisibleRef.current || followingRef.current || isAlignPending()) {
+    const isLanding = place.isLanding() && !hand.isMoving()
+    if (!isVisibleRef.current || followingRef.current || (!isLanding && isAlignPending())) {
       return
     }
     if (!hand.isMoving()) {
-      place.restore(scrollRef.current, (offset) =>
-        performApplicationScroll(() => restoreScrollOffset(offset))
+      place.restore(scrollRef.current, (offset, row, top) =>
+        performApplicationScroll(() =>
+          // Aligned to its row, a landing outlasts the measuring of the rows above it.
+          isLanding
+            ? alignToViewportTop(row, 'start', nativeChatRowDrawnAbove(row) - top)
+            : restoreScrollOffset(offset)
+        )
       )
     }
-    place.remember(scrollRef.current, contentRef.current)
+    if (!isLanding) {
+      place.trimRoom(scrollRef.current)
+      place.remember(scrollRef.current, contentRef.current)
+    }
   }, [
+    alignToViewportTop,
     contentRef,
     hand,
     isAlignPending,
@@ -347,28 +364,54 @@ export function useNativeChatTranscriptScroll({
       onLeaveEnd?.()
       alignToViewportTop(element, edge, inset)
       onAppScroll?.(Number.POSITIVE_INFINITY)
+      // Only a reader coming back lands inside a row.
+      if (edge !== 'start' || inset === undefined || inset < 0) {
+        return
+      }
+      if (followedChats.comeBack(transcriptKey)) {
+        followingRef.current = true
+        onReturnToEnd?.()
+        followTo()
+        return
+      }
+      place.expect(scrollRef.current, element, nativeChatRowDrawnAbove(element) - inset)
+      keepPlace()
     },
     [
       alignToViewportTop,
       clearForwardedScroll,
+      followTo,
       hand,
+      keepPlace,
       onAppScroll,
       onLeaveEnd,
+      onReturnToEnd,
       opening,
       place,
-      scrollRef
+      scrollRef,
+      transcriptKey
     ]
   )
 
+  const committedTranscriptKeyRef = useRef(transcriptKey)
+  const noteFollowing = (): void =>
+    followedChats.leave(
+      committedTranscriptKeyRef.current,
+      followingRef.current && !opening.isOpen()
+    )
   useNativeChatViewDisconnect(() => {
+    noteFollowing()
     previousIsVisibleRef.current = isVisibleRef.current = false
     observeVisibility(false, false)
     takePendingApplicationGeometry?.()
   })
 
-  const committedTranscriptKeyRef = useRef(transcriptKey)
+  const leaveChat = useEffectEvent(noteFollowing)
   useLayoutEffect(() => {
     const swapped = committedTranscriptKeyRef.current !== transcriptKey
+    if (swapped) {
+      leaveChat()
+    }
     committedTranscriptKeyRef.current = transcriptKey
     if (swapped) {
       opening.reset()

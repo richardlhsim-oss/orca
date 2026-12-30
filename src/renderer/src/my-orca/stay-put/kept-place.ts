@@ -1,10 +1,16 @@
+import './kept-place.css'
 import { hasMeasurableViewport } from '@/components/native-chat/viewport/scroll/native-chat-autoscroll'
 
 const ROW = '[data-index], [data-native-chat-row-key], [data-bot-item-activity-slot]'
 const MAX_DEPTH = 12
+/** Less of a row than this shows no line of it. */
+const LINE_PX = 16
+/** A chat come back to draws its rows again and measures them for about this long. */
+const LANDING_MS = 1500
 
-/** The first row reaching below the top of the view. */
-function rowAtTop(scroller: HTMLElement, content: HTMLElement): HTMLElement {
+/** The first row reaching below the top of the view; null while only the empty space that stands
+ *  for rows not drawn yet is there, because that space moves once they are. */
+function rowAtTop(scroller: HTMLElement, content: HTMLElement): HTMLElement | null {
   const top = scroller.getBoundingClientRect().top + 1
   let node = content
   for (let depth = 0; depth < MAX_DEPTH; depth += 1) {
@@ -17,16 +23,25 @@ function rowAtTop(scroller: HTMLElement, content: HTMLElement): HTMLElement {
     }
     node = next
     if (node.matches(ROW)) {
-      break
+      return node
     }
   }
-  return node
+  return node.childElementCount === 0 && node.textContent.trim() !== '' ? node : null
 }
 
 type Drawn = HTMLElement | null
+type Held = { row: HTMLElement; top: number; scrollTop: number; pane: string }
 export type KeptPlace = {
   remember: (scroller: Drawn, content: Drawn) => void
-  restore: (scroller: Drawn, scrollTo: (offset: number) => void) => void
+  /** Coming back to a chat: the row belongs `top` px below the top of the view. */
+  expect: (scroller: Drawn, row: HTMLElement, top: number) => void
+  /** The chat is still being drawn after `expect`. */
+  isLanding: () => boolean
+  restore: (
+    scroller: Drawn,
+    scrollTo: (offset: number, row: HTMLElement, top: number) => void
+  ) => void
+  trimRoom: (scroller: Drawn) => void
   dropRoom: (scroller: Drawn) => void
 }
 
@@ -34,43 +49,93 @@ export type KeptPlace = {
  *  there is nothing below to show. Empty room below the last row, for as long as it is needed,
  *  lets the view stay on the line being read. */
 export function createKeptPlace(): KeptPlace {
-  let held: { row: HTMLElement; top: number } | null = null
+  let held: Held | null = null
   let room = 0
+  let landsUntil = 0
   const setRoom = (scroller: HTMLElement, next: number): void => {
-    if (next !== room) {
-      room = next
-      scroller.style.paddingBottom = next > 0 ? `${next}px` : ''
+    if (next === room) {
+      return
+    }
+    room = next
+    scroller.toggleAttribute('data-kept-room', next > 0)
+    if (next > 0) {
+      scroller.style.setProperty('--kept-room', `${next}px`)
+    } else {
+      scroller.style.removeProperty('--kept-room')
     }
   }
   const topOf = (scroller: HTMLElement, row: HTMLElement): number =>
     row.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+  const paneOf = (scroller: HTMLElement): string => {
+    const pane = scroller.closest('[data-native-chat-root]') ?? document.documentElement
+    return `${pane.clientWidth}x${pane.clientHeight}`
+  }
   const neededRoom = (scroller: HTMLElement, scrollTop: number): number =>
-    Math.max(0, Math.ceil(scrollTop + scroller.clientHeight - (scroller.scrollHeight - room)))
+    Math.max(0, Math.ceil(scrollTop + scroller.clientHeight - (scroller.scrollHeight - room) - 0.5))
+  /** A row drawn again is another element for the same message. */
+  const isDrawn = (scroller: HTMLElement, place: Held): boolean => {
+    const key = place.row.dataset.nativeChatRowKey
+    if (!place.row.isConnected && key !== undefined) {
+      place.row =
+        scroller.querySelector<HTMLElement>(`[data-native-chat-row-key="${CSS.escape(key)}"]`) ??
+        place.row
+    }
+    return place.row.isConnected && place.row.offsetHeight + place.top >= LINE_PX
+  }
+  const isLanding = (): boolean => performance.now() < landsUntil
+  /** How far the browser moved the view because the end came closer; other moves are meant. */
+  const clampedBy = (scroller: HTMLElement, { row, top, scrollTop, pane }: Held): number => {
+    const end = scroller.scrollHeight - scroller.clientHeight
+    const isClamped = scrollTop > end + 0.5 && scroller.scrollTop >= end - 1
+    // A chat given another size shows its end again.
+    if (!isClamped || pane !== paneOf(scroller)) {
+      return 0
+    }
+    const slipped = topOf(scroller, row) - top
+    return slipped > 0.5 ? slipped : 0
+  }
   return {
     remember: (scroller, content) => {
+      landsUntil = 0
       if (!content || !hasMeasurableViewport(scroller)) {
         held = null
         return
       }
       const row = rowAtTop(scroller, content)
-      held = { row, top: topOf(scroller, row) }
+      held = row && {
+        row,
+        top: topOf(scroller, row),
+        scrollTop: scroller.scrollTop,
+        pane: paneOf(scroller)
+      }
     },
+    expect: (scroller, row, top) => {
+      held = scroller && { row, top, scrollTop: Number.POSITIVE_INFINITY, pane: paneOf(scroller) }
+      landsUntil = performance.now() + LANDING_MS
+    },
+    isLanding,
     restore: (scroller, scrollTo) => {
-      if (!held?.row.isConnected || !hasMeasurableViewport(scroller)) {
+      if (!held || !hasMeasurableViewport(scroller) || !isDrawn(scroller, held)) {
         return
       }
-      const slipped = topOf(scroller, held.row) - held.top
-      const atEnd = scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1
+      const { row, top } = held
+      const slipped = isLanding() ? topOf(scroller, row) - top : clampedBy(scroller, held)
       const wanted = scroller.scrollTop + slipped
-      if (atEnd && slipped > 0.5) {
+      if (isLanding() || slipped > 0) {
         setRoom(scroller, neededRoom(scroller, wanted))
-        scrollTo(wanted)
-      } else if (room > 0) {
+      }
+      if (Math.abs(slipped) > 0.5) {
+        scrollTo(wanted, row, top)
+      }
+    },
+    trimRoom: (scroller) => {
+      if (room > 0 && hasMeasurableViewport(scroller)) {
         setRoom(scroller, Math.min(room, neededRoom(scroller, scroller.scrollTop)))
       }
     },
     dropRoom: (scroller) => {
       held = null
+      landsUntil = 0
       if (scroller) {
         setRoom(scroller, 0)
       }

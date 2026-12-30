@@ -1,0 +1,7 @@
+/* After the last row, never on the scroller itself: its padding would stretch the chat's own box. */
+[data-kept-room]::after {
+  content: '';
+  display: block;
+  flex: none;
+  height: var(--kept-room);
+}
