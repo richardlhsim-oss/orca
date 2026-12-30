@@ -233,6 +233,7 @@ export function NativeChatMessageList({
   const navigationRequest = useNativeChatNavigationRequest(slots, transcriptKey, isVisible)
   const newRows = useTranscriptUnread({
     slots,
+    conversation,
     chatKey: subagentId === null && session.sessionId ? transcriptKey : null,
     hasJournal: journalItems !== undefined,
     hasOlder: hasMore,

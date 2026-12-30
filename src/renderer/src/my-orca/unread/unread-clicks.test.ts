@@ -2,6 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { NativeChatTranscriptSlot } from '@/components/native-chat/conversation/slots/native-chat-transcript-slots'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { useTranscriptUnread } from './use-transcript-unread'
 
 vi.mock('@/lib/window-activity/use-window-active', () => ({ useWindowActive: () => true }))
@@ -78,13 +79,21 @@ const startOf = (id: string): number =>
 const keyOf = (entry: unknown): unknown =>
   typeof entry === 'object' && entry !== null && 'key' in entry ? entry.key : entry
 
-function openChat(rows: readonly Row[] = ROWS, hasOlder = false) {
+const messagesOf = (slots: readonly NativeChatTranscriptSlot[]): NativeChatMessage[] =>
+  slots.flatMap((slot) => (slot.kind === 'message' ? [slot.message] : []))
+
+function openChat(rows: readonly Row[] = ROWS, hasOlder = false, folded?: NativeChatMessage) {
   const { scroller, scrollTo } = drawChat()
   const scrollRef = { current: scroller }
   const slots = slotsOf(rows)
   const loadOlder = async (): Promise<boolean> => false
+  const conversation = messagesOf(slots)
+  if (folded) {
+    conversation.splice(2, 0, folded)
+  }
   const options = {
     slots,
+    conversation,
     chatKey: 'chat',
     hasJournal: true,
     hasOlder,
@@ -182,4 +191,24 @@ it('reads a message once its end has been on screen for a second after the owner
   expect(chat.keys()).toEqual(ALL)
   chat.ownerScrollsTo(startOf('ask-3'), 1200)
   expect(chat.keys()).toEqual(ALL.filter((id) => id !== 'reply-3'))
+})
+
+it('counts a reply the next message of the owner cut off, but not a progress line', () => {
+  // One turn, as the journal keeps it: a line, its step, the owner, words, the owner, the reply.
+  const turn: Row[] = [
+    { id: 'ask-0', height: 40, role: 'user' },
+    { id: 'progress-0', height: 30, role: 'assistant', endsResponse: false },
+    { id: 'ask-1', height: 40, role: 'user' },
+    { id: 'progress-1', height: 30, role: 'assistant', endsResponse: false },
+    { id: 'ask-2', height: 40, role: 'user' },
+    { id: 'reply-2', height: 80, role: 'assistant', endsResponse: true }
+  ]
+  const step: NativeChatMessage = {
+    id: 'step',
+    role: 'assistant',
+    timestamp: null,
+    source: 'transcript',
+    blocks: [{ type: 'tool-call', name: 'Read', input: {} }]
+  }
+  expect(openChat(turn, false, step).keys()).toEqual(['progress-1', 'reply-2'])
 })

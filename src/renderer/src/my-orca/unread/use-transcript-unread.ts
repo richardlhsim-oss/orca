@@ -8,8 +8,10 @@ import {
 import type { NativeChatNewRowsMarkerState } from '@/components/native-chat/viewport/new-rows/native-chat-new-rows-marker'
 import { nativeChatTranscriptSlotRow } from '@/components/native-chat/viewport/navigation/use-native-chat-rail-jump-landing'
 import { stageBesideStreamedText } from '#shared/agent-session/view/structured-agent-session-streamed-text-rows'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { chatUnreadUnits } from './chat-unread-units'
+import { cutOffReplies } from './cut-off-replies'
 import { useChatUnread, type ChatUnread } from './use-chat-unread'
 
 function noop(): void {}
@@ -17,6 +19,7 @@ function noop(): void {}
 /** Stands in for the official new-rows marker: the same line, above the oldest unread message. */
 export function useTranscriptUnread({
   slots,
+  conversation,
   chatKey,
   hasJournal,
   hasOlder,
@@ -25,6 +28,8 @@ export function useTranscriptUnread({
   loadOlder
 }: {
   slots: readonly NativeChatTranscriptSlot[]
+  /** Every message, also the steps a finished turn folds away. */
+  conversation: readonly NativeChatMessage[]
   chatKey: string | null
   hasJournal: boolean
   hasOlder: boolean
@@ -41,9 +46,10 @@ export function useTranscriptUnread({
   const marks = useAppStoreKey('settings', nativeChatMarksNewMessages)
   // A streamed text revision adds no message, so it reads as its base did.
   const laidOut = stageBesideStreamedText(slots)
+  const cutOff = useMemo(() => cutOffReplies(conversation), [conversation])
   const { writing, ...loaded } = useMemo(
-    () => chatUnreadUnits(laidOut, hasJournal),
-    [laidOut, hasJournal]
+    () => chatUnreadUnits(laidOut, hasJournal, cutOff),
+    [laidOut, hasJournal, cutOff]
   )
   const { messages, own, oldest, openFrom } = loaded
   const chat = useMemo(

@@ -25,11 +25,12 @@ function isReport(message: NativeChatMessage): boolean {
   return message.role === 'user' && message.from !== undefined && !message.agentStart
 }
 
-/** The messages a chat counts: each turn's finished reply, and each report. Tool steps, progress
+/** The messages a chat counts: each turn's finished or cut-off reply, and each report. Tool steps, progress
  *  lines, notices from Orca and the owner's own messages are not counted. */
 export function chatUnreadUnits(
   slots: readonly NativeChatTranscriptSlot[],
-  hasJournal: boolean
+  hasJournal: boolean,
+  cutOff: ReadonlySet<string>
 ): Omit<LoadedChat, 'hasOlder'> & {
   /** The reply being written at the end right now. */
   writing: string | null
@@ -64,7 +65,7 @@ export function chatUnreadUnits(
       continue
     }
     if (message.role === 'assistant') {
-      const endsReply = slot.endsResponse ?? !slot.continuesTurn
+      const endsReply = (slot.endsResponse ?? !slot.continuesTurn) || cutOff.has(message.id)
       if (endsReply && nativeChatRowRendersProse(message)) {
         messages.push({ key: nativeChatSlotKey(slot), at })
       }
