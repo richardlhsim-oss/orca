@@ -18,11 +18,25 @@ function memoryStorage(): Storage {
 describe('read record storage', () => {
   it('keeps each chat’s own position across a restart', () => {
     const storage = memoryStorage()
-    saveReadRecord('chat-a', { through: [7, 2], seen: ['x'] }, storage)
-    saveReadRecord('chat-b', { through: [1, 0], seen: [] }, storage)
-    expect(loadReadRecord('chat-a', storage)).toEqual({ through: [7, 2], seen: ['x'] })
-    expect(loadReadRecord('chat-b', storage)).toEqual({ through: [1, 0], seen: [] })
+    saveReadRecord(
+      'chat-a',
+      { through: [7, 2], seen: ['x'], unread: [{ key: 'y', at: [5, 0] }] },
+      storage
+    )
+    saveReadRecord('chat-b', { through: [1, 0], seen: [], unread: [] }, storage)
+    expect(loadReadRecord('chat-a', storage)).toEqual({
+      through: [7, 2],
+      seen: ['x'],
+      unread: [{ key: 'y', at: [5, 0] }]
+    })
+    expect(loadReadRecord('chat-b', storage)).toEqual({ through: [1, 0], seen: [], unread: [] })
     expect(loadReadRecord('chat-c', storage)).toBeNull()
+  })
+
+  it('reads a record My Orca 1 wrote', () => {
+    const storage = memoryStorage()
+    storage.setItem('my-orca.read:chat-a', '{"through":[4,0],"seen":["x"],"savedAt":1}')
+    expect(loadReadRecord('chat-a', storage)).toEqual({ through: [4, 0], seen: ['x'], unread: [] })
   })
 
   it('treats a damaged record as none', () => {

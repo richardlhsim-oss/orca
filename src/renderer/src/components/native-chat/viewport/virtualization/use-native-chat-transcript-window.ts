@@ -225,6 +225,10 @@ export function useNativeChatTranscriptWindow({
     virtualizer
   ])
 
+  const rowStart = useCallback(
+    (index: number) => virtualizer.measurementsCache[index]?.start,
+    [virtualizer]
+  )
   const restoreScrollOffset = useCallback(
     (offset: number) => {
       const container = scrollRef.current
@@ -317,6 +321,7 @@ export function useNativeChatTranscriptWindow({
     cancelAlign,
     releaseEndPin,
     scrollToEnd,
+    rowStart,
     restoreScrollOffset,
     markProgrammaticScroll: programmaticScrollMarks.mark,
     consumeProgrammaticScroll,

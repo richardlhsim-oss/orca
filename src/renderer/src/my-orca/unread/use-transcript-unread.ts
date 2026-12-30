@@ -1,67 +1,86 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { NativeChatTranscriptSlot } from '@/components/native-chat/conversation/slots/native-chat-transcript-slots'
-import { nativeChatSlotIndexOf } from '@/components/native-chat/conversation/slots/native-chat-transcript-slot-selection'
 import {
-  nativeChatNewRowsMarkerPlacement,
-  type NativeChatNewRowsMarkerState
-} from '@/components/native-chat/viewport/new-rows/native-chat-new-rows-marker'
+  nativeChatSlotIndexOf,
+  nativeChatSlotKeyAt
+} from '@/components/native-chat/conversation/slots/native-chat-transcript-slot-selection'
+import type { NativeChatNewRowsMarkerState } from '@/components/native-chat/viewport/new-rows/native-chat-new-rows-marker'
+import { nativeChatTranscriptSlotRow } from '@/components/native-chat/viewport/navigation/use-native-chat-rail-jump-landing'
 import { stageBesideStreamedText } from '#shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { chatUnreadUnits } from './chat-unread-units'
-import { useChatUnread } from './use-chat-unread'
+import { useChatUnread, type ChatUnread } from './use-chat-unread'
 
-const NO_STRETCH = { sequence: -1, index: 0 }
-const NO_TURNS: ReadonlySet<string> = new Set()
+function noop(): void {}
 
-function transcriptRow(scroller: HTMLElement, key: string): HTMLElement | null {
-  return scroller.querySelector(
-    `[data-native-chat-window] > [data-native-chat-row-key="${CSS.escape(key)}"]`
-  )
-}
-
-/** Stands in for the official new-rows marker: same divider, driven by what was really on screen. */
+/** Stands in for the official new-rows marker: the same line, above the oldest unread message. */
 export function useTranscriptUnread({
   slots,
   chatKey,
+  hasJournal,
   hasOlder,
   isShowing,
-  scrollRef
+  scrollRef,
+  loadOlder
 }: {
   slots: readonly NativeChatTranscriptSlot[]
   chatKey: string | null
+  hasJournal: boolean
   hasOlder: boolean
   isShowing: boolean
   scrollRef: React.RefObject<HTMLElement | null>
-}): {
+  loadOlder: () => Promise<boolean>
+}): ChatUnread & {
   marker: NativeChatNewRowsMarkerState | undefined
+  /** The slot drawing the line, or -1. */
   index: number
-  dismiss: () => void
-  unread: readonly string[]
+  /** Messages following must not scroll past: the unread ones and the one being written. */
+  unpassed: readonly string[]
 } {
   const marks = useAppStoreKey('settings', nativeChatMarksNewMessages)
   // A streamed text revision adds no message, so it reads as its base did.
   const laidOut = stageBesideStreamedText(slots)
-  const { units, own } = useMemo(() => chatUnreadUnits(laidOut), [laidOut])
-  const { divider, unread, dismiss } = useChatUnread({
+  const { writing, ...loaded } = useMemo(
+    () => chatUnreadUnits(laidOut, hasJournal),
+    [laidOut, hasJournal]
+  )
+  const { messages, own, oldest, openFrom } = loaded
+  const chat = useMemo(
+    () => ({ messages, own, oldest, openFrom, hasOlder }),
+    [messages, own, oldest, openFrom, hasOlder]
+  )
+  const rowOf = useCallback(
+    (key: string): HTMLElement | null => {
+      const index = nativeChatSlotIndexOf(slots, key)
+      const slot = slots[index]
+      const row = slot ? nativeChatTranscriptSlotRow(scrollRef.current, index) : null
+      return slot?.kind === 'message' && slot.updates
+        ? (row?.querySelector<HTMLElement>(
+            `[data-native-chat-bot-fold-member="${CSS.escape(key)}"]`
+          ) ?? null)
+        : row
+    },
+    [scrollRef, slots]
+  )
+  const tracked = useChatUnread({
     chatKey: marks ? chatKey : null,
-    units,
-    own,
-    hasOlder,
+    chat,
     isShowing,
     scrollRef,
-    rowOf: transcriptRow
+    rowOf,
+    loadOlder
   })
-  const marker = useMemo<NativeChatNewRowsMarkerState | undefined>(() => {
-    const placement =
-      divider === null
-        ? undefined
-        : nativeChatNewRowsMarkerPlacement(
-            laidOut,
-            { key: divider, after: NO_STRETCH, through: NO_STRETCH },
-            NO_TURNS
-          )
-    return placement && { ...placement, onDismiss: dismiss }
-  }, [divider, laidOut, dismiss])
-  return { marker, index: nativeChatSlotIndexOf(slots, marker?.key), dismiss, unread }
+  const { unread } = tracked
+  const index = nativeChatSlotIndexOf(slots, unread[0]?.key)
+  const lineKey = nativeChatSlotKeyAt(slots, index)
+  const marker = useMemo<NativeChatNewRowsMarkerState | undefined>(
+    () => (lineKey === null ? undefined : { key: lineKey, place: 'above-row', onDismiss: noop }),
+    [lineKey]
+  )
+  const unpassed = useMemo(
+    () => [...unread.map(({ key }) => key), ...(writing ? [writing] : [])],
+    [unread, writing]
+  )
+  return { ...tracked, marker, index, unpassed }
 }

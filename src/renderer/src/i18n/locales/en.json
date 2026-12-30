@@ -37183,8 +37183,12 @@
       "title": "Open tabs"
     },
     "unread": {
-      "jump": "Go to the first unread message",
-      "count": "{{value0}} unread"
-    }
+      "jump": "Go to the next unread message",
+      "counting": "Go to the next unread message. Older ones are still loading.",
+      "count": "{{value0}} unread",
+      "countAtLeast": "{{value0}}+ unread",
+      "failed": "Could not load that message. Try again."
+    },
+    "sent": "Sent"
   }
 }

@@ -11,8 +11,6 @@ export type NativeChatTranscriptScrollOptions = {
   /** Whether the list draws a row after the transcript (live activity or a wait). */
   showsTailRow: boolean
   isVisible: boolean
-  /** Changes only when the reader toggles a settled turn. */
-  turnToggleRevision?: number
   alignToViewportTop: (element: HTMLElement, edge?: NativeChatAlignEdge, inset?: number) => void
   isAlignPending: () => boolean
   scrollToEnd: () => void
@@ -22,17 +20,23 @@ export type NativeChatTranscriptScrollOptions = {
   reconcileReaderScroll: (isTakingOver: boolean) => void
   onLeaveEnd?: () => void
   onReturnToEnd?: (reason?: 'send') => void
-  /** A turn toggle, not the reader's own movement, brought back the end. */
-  onToggleResumesFollowing?: () => void
   /** Identifies the transcript shown; changing it resets scroll/follow refs for the incoming chat. */
   transcriptKey?: string
+  /** The newest messages are drawn. */
+  isLoaded?: boolean
+  /** Where messages the owner has not read begin, in the scroller's content: following stops there. */
+  unreadStarts?: () => readonly number[]
+  /** The app moved the view, by this much. */
+  onAppScroll?: (distance: number) => void
 }
 
 export type NativeChatTranscriptScroll = {
   showJump: boolean
-  recordReaderScroll: () => void
+  recordReaderScroll: (gesture?: ReaderGesture) => void
   onScroll: UIEventHandler<HTMLDivElement>
-  scrollToBottom: (reason?: 'send') => void
+  scrollToBottom: () => void
+  /** The owner sent something: the view stays exactly where it is. */
+  stay: () => void
   /** Following, or close enough to the end that Jump to latest stays hidden. */
   readerAtEnd: () => boolean
   /** Re-pin to the end if currently following (e.g., after a windowed slot remount transiently clamps). */

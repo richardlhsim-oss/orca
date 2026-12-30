@@ -1,5 +1,9 @@
+import { flashMessage } from '@/my-orca/unread/flash-message'
 import { UnreadJumpButton } from '@/my-orca/unread/UnreadJumpButton'
+import { useGroupPlace, useGroupTracking } from '@/my-orca/stay-put/use-group-place'
+import { SentNote } from '@/my-orca/stay-put/SentNote'
 import { useGroupUnread } from '@/my-orca/unread/use-group-unread'
+import { useUnreadJump } from '@/my-orca/unread/use-unread-jump'
 import { BotGroupStart } from './BotGroupChatStart'
 import { botTarget, callBotRpc } from '@/lib/bot-hosts'
 import { botGroupReplyDraft } from '../../../../../shared/bots/groups/bot-group-mentions'
@@ -151,10 +155,12 @@ export function BotGroupChat({
   const ownerRowList = useMemo(() => [...ownerRows.values()], [ownerRows])
   useBotGroupTranscriptRows(rows, 'room', ownerRowList)
   const revealRow = useRef<((messageId: string) => boolean) | null>(null)
+  const groupPlace = useGroupPlace(stopLoading)
   const follow = useBotTranscriptFollow({
     rows,
     revealRow,
-    onReaderScroll: stopLoading,
+    isLoaded: messages.length > 0,
+    ...groupPlace.follow,
     itemCount: messages.reduce(
       (count, message) =>
         count +
@@ -242,14 +248,26 @@ export function BotGroupChat({
     [roomScope, group, localBots]
   )
 
-  const { jumpToLatest, followSend, scrollMessageToTop } = follow
+  const { jumpToLatest, stay, scrollMessageToTop } = follow
   const unread = useGroupUnread({
     roomId,
     messages,
     hasOlder: data?.hasEarlier === true,
     isVisible,
-    scrollRef
+    scrollRef,
+    loadUntil: loadEarlierUntil
   })
+  const isSentShown = useGroupTracking(groupPlace.tracked, { scrollRef, messages, unread })
+  const goToNextUnread = useUnreadJump(
+    unread,
+    useCallback(
+      (key) => {
+        loadEarlierUntil(() => revealRow.current?.(key) === true)
+        flashMessage(scrollRef.current, `[data-group-turn="${CSS.escape(key)}"]`)
+      },
+      [loadEarlierUntil, scrollRef]
+    )
+  )
   // This visit takes a notification click's request from the tab, so leaving the room ends it.
   const [asked, setAsked] = useNativeChatViewState<object | null>('bot-group-show-latest', null)
   const [latestAsked, setLatestAsked] = useState<object | null>(null)
@@ -269,9 +287,8 @@ export function BotGroupChat({
   const onSent = useCallback(
     (message: BotGroupMessage) => {
       apply({ kind: 'sent', message })
-      followSend()
     },
-    [apply, followSend]
+    [apply]
   )
   const { transport, post, pendingPost, retryPendingPost, discardPendingPost } =
     useBotGroupComposerTransport({
@@ -282,7 +299,7 @@ export function BotGroupChat({
       chosen,
       onSent,
       onError: setError,
-      onSubmitted: followSend
+      onSubmitted: stay
     })
   const pendingRow = pendingPost && !ownerRows.has(pendingPost.id) ? pendingPost : null
   return (
@@ -313,10 +330,14 @@ export function BotGroupChat({
               showJump={follow.showJump}
               onJump={follow.jumpToLatest}
               besideJump={
-                <UnreadJumpButton
-                  unread={unread.unread}
-                  onJump={(key) => revealRow.current?.(key)}
-                />
+                <>
+                  <SentNote isShown={isSentShown} />
+                  <UnreadJumpButton
+                    count={unread.unread.length}
+                    isCounting={unread.isCounting}
+                    onNext={goToNextUnread}
+                  />
+                </>
               }
               deferToolRunMount
               memoryKey={`bot-group:${roomId}`}
@@ -363,7 +384,7 @@ export function BotGroupChat({
                       scrollRef={follow.scrollRef}
                       programmaticScrollMarks={follow.programmaticScrollMarks}
                       isFollowingEnd={follow.isFollowingEnd}
-                      readerAtEnd={follow.readerAtEnd}
+                      readerAtEnd={follow.isFollowingEnd}
                       leaveEnd={follow.leaveEnd}
                       showLatest={isFront && latestAsked ? showLatest : null}
                       ownerRows={ownerRows}
@@ -377,7 +398,7 @@ export function BotGroupChat({
                       revealRef={revealRow}
                       scrollMessageToTop={scrollMessageToTop}
                       unaskedOwnerIds={unaskedOwnerIds}
-                      unread={unread}
+                      newLineAbove={unread.unread[0]?.key}
                     />
                   )}
                   {data && pendingRow ? (

@@ -7,6 +7,7 @@ import {
   type ScrollGeometry
 } from '../../native-chat/viewport/scroll/native-chat-autoscroll'
 import { nativeChatDockFade } from '../../native-chat/appearance/native-chat-dock-fade'
+import type { ReaderGesture } from '../../native-chat/viewport/scroll/native-chat-autoscroll'
 import { useNativeChatReaderScrollInput } from '../../native-chat/viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatToolRunScroll } from '../../native-chat/viewport/scroll/native-chat-transcript-scroll-context'
 import { useNativeChatTranscriptScroll } from '../../native-chat/viewport/scroll/use-native-chat-transcript-scroll'
@@ -15,7 +16,6 @@ import {
   useNativeChatMessageRevealAnswer,
   type NativeChatRevealMessage
 } from '../../native-chat/composer/reply/native-chat-reply-context'
-import { useSendHold } from '@/my-orca/unread/use-send-hold'
 import { useBotTranscriptReaderAnchor } from './use-bot-transcript-reader-anchor'
 import type { BotGroupTranscriptRows } from '../groups/bot-group-transcript-rows'
 
@@ -31,6 +31,7 @@ export function useBotTranscriptFollow({
   rows,
   revealRow,
   onReaderScroll = noop,
+  onStay = noop,
   preserveReaderOnViewportResize = false,
   disableReaderAnchor = false,
   ...input
@@ -43,12 +44,16 @@ export function useBotTranscriptFollow({
   rows?: BotGroupTranscriptRows
   /** Goes to a loaded message whose row is not drawn. */
   revealRow?: RefObject<((messageId: string) => boolean) | null>
-  onReaderScroll?: () => void
+  onReaderScroll?: (gesture?: ReaderGesture) => void
+  /** The owner sent something. */
+  onStay?: () => void
+  isLoaded?: boolean
+  unreadStarts?: () => readonly number[]
+  onAppScroll?: (distance: number) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const [marks] = useState(createProgrammaticScrollMarks)
-  const sendHold = useSendHold()
   const scrollTo = useCallback(
     (offset: number) => {
       const element = scrollRef.current
@@ -90,7 +95,7 @@ export function useBotTranscriptFollow({
       },
       [scrollTo]
     ),
-    isAlignPending: sendHold.held,
+    isAlignPending: useCallback(() => false, []),
     scrollToEnd: useCallback(() => scrollTo(scrollRef.current?.scrollHeight ?? 0), [scrollTo]),
     restoreScrollOffset: scrollTo,
     consumeProgrammaticScroll: useCallback(
@@ -133,6 +138,7 @@ export function useBotTranscriptFollow({
     enabled: !disableReaderAnchor
   })
   const followScroll = scroll.onScroll
+  const { recordReaderScroll, stay } = scroll
   const onScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
       followScroll(event)
@@ -141,21 +147,21 @@ export function useBotTranscriptFollow({
     [followScroll, recordAnchor]
   )
   const reader = useNativeChatReaderScrollInput(scrollRef, {
-    onReaderScroll: useCallback(() => {
-      sendHold.release()
-      onReaderScroll()
-    }, [onReaderScroll, sendHold]),
+    onReaderScroll: useCallback(
+      (gesture?: ReaderGesture) => {
+        recordReaderScroll(gesture)
+        onReaderScroll(gesture)
+      },
+      [onReaderScroll, recordReaderScroll]
+    ),
     onLeaveEnd: scroll.readerLeavesEnd,
     onScrollGesture: scroll.forwardedGesture
   })
-  const { scrollMessageToTop, scrollToBottom, isFollowingEnd } = scroll
-  const followSend = useCallback(() => {
-    if (isFollowingEnd()) {
-      scrollToBottom()
-    } else {
-      sendHold.hold()
-    }
-  }, [isFollowingEnd, scrollToBottom, sendHold])
+  const { scrollMessageToTop } = scroll
+  const staySent = useCallback(() => {
+    stay()
+    onStay()
+  }, [onStay, stay])
   const revealMessage = useCallback(
     ({ messageId }: NativeChatRevealMessage, probe: boolean) => {
       const row = contentRef.current?.querySelector<HTMLElement>(
@@ -191,8 +197,8 @@ export function useBotTranscriptFollow({
     toolRunScroll,
     showJump: scroll.showJump,
     jumpToLatest: scroll.scrollToBottom,
-    /** After the owner's own send: only a reader already at the end follows it. */
-    followSend,
+    /** After the owner's own send: the view stays on the line being read. */
+    stay: staySent,
     repinIfFollowing: scroll.repinIfFollowing,
     isFollowingEnd: scroll.isFollowingEnd,
     readerAtEnd: scroll.readerAtEnd,

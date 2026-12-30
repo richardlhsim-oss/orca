@@ -202,12 +202,11 @@ export function BotItemBody(
     // The rest landing above the question is placed by the scroll to it; the anchor would move it twice.
     disableReaderAnchor: early !== null
   })
-  const { scrollRef, contentRef, scrollerProps, showJump, jumpToLatest, followSend, leaveEnd } =
-    follow
+  const { scrollRef, contentRef, scrollerProps, showJump, jumpToLatest, stay, leaveEnd } = follow
   // From the comment box or a quick reply: shown at once, then sent to the host.
   const sendLatest = useLatestHandler(((text, paths = [], ...rest) => {
     pending.send(text, paths, view.events.at(-1)?.id ?? item.lastEventId, ...rest)
-    followSend()
+    stay()
   }) satisfies Parameters<typeof useBotItemQuestionSteps>[3])
   const fileLinkContext = fileContext?.fileLinkContext ?? null
   const imageOwner = useMemo(

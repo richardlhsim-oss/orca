@@ -5,35 +5,41 @@ import {
   NATIVE_CHAT_FLOATING_BUTTON_CLASS
 } from '@/components/native-chat/viewport/scroll/native-chat-floating-button'
 
-/** Counts the unread messages and goes to the first of them. */
+/** Counts the unread messages; each click goes to the next one, oldest first. */
 export function UnreadJumpButton({
-  unread,
-  onJump
+  count,
+  isCounting,
+  onNext
 }: {
-  unread: readonly string[]
-  onJump: (key: string) => void
+  count: number
+  isCounting: boolean
+  onNext: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const first = unread[0]
-  const shown = first !== undefined
+  const shown = count > 0
   return (
     <button
       type="button"
-      data-my-orca-unread={unread.length}
+      data-my-orca-unread={count}
       data-shown={shown}
       inert={!shown}
       aria-hidden={!shown || undefined}
-      title={t('myOrca.unread.jump', 'Go to the first unread message')}
+      title={
+        isCounting
+          ? t(
+              'myOrca.unread.counting',
+              'Go to the next unread message. Older ones are still loading.'
+            )
+          : t('myOrca.unread.jump', 'Go to the next unread message')
+      }
       onMouseDown={keepFocusOnPress}
-      onClick={() => {
-        if (shown) {
-          onJump(first)
-        }
-      }}
+      onClick={onNext}
       className={cn(NATIVE_CHAT_FLOATING_BUTTON_CLASS, 'shrink-0 gap-2 px-3 text-xs')}
     >
       <span aria-hidden className="size-2 shrink-0 rounded-full bg-chat-unread" />
-      {t('myOrca.unread.count', '{{value0}} unread', { value0: unread.length })}
+      {isCounting
+        ? t('myOrca.unread.countAtLeast', '{{value0}}+ unread', { value0: count })
+        : t('myOrca.unread.count', '{{value0}} unread', { value0: count })}
     </button>
   )
 }

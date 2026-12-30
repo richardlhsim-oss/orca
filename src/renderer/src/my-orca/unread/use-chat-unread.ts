@@ -1,189 +1,181 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useWindowActive } from '@/lib/window-activity/use-window-active'
 import { nativeChatDockFade } from '@/components/native-chat/appearance/native-chat-dock-fade'
 import {
   firstReadRecord,
-  lookAtChat,
-  NOTHING_UNREAD,
-  sameUnreadView,
-  type ReadOrder,
-  type ReadRecord,
-  unreadUnits,
-  type UnreadUnit,
-  type UnreadView
+  hasUnreadGap,
+  markRead,
+  markUnread,
+  settleRecord,
+  unreadMessages,
+  type LoadedChat,
+  type UnreadMessage
 } from './read-position'
-import { loadReadRecord, saveReadRecord } from './read-record-storage'
+import { readRecordOf, useReadRecord, writeReadRecord } from './read-records'
+import { createReadingByHand } from './reading-by-hand'
 
-/** Row edges round to fractions, and a jump lands a row a few px under the header. */
+/** Row edges round to fractions. */
 const EDGE_TOLERANCE_PX = 8
+const MAX_CATCH_UP_PAGES = 100
+const NOTHING: readonly UnreadMessage[] = []
 
-/** A message is read once both its start and its end have been on screen: a reply taller than the
- *  chat is not read by landing at its end. */
-function readEdges(
-  scroller: HTMLElement,
-  rowOf: (key: string) => HTMLElement | null,
-  units: readonly UnreadUnit[],
-  starts: Set<string>
-): Set<string> {
-  const view = scroller.getBoundingClientRect()
-  const bottom = view.bottom - nativeChatDockFade(scroller) + EDGE_TOLERANCE_PX
-  const top = view.top - EDGE_TOLERANCE_PX
-  const read = new Set<string>()
-  for (const { key } of units) {
-    const row = rowOf(key)?.getBoundingClientRect()
-    if (!row || row.height === 0) {
-      continue
-    }
-    if (row.top >= top && row.top <= bottom) {
-      starts.add(key)
-    }
-    if (starts.has(key) && row.bottom >= top && row.bottom <= bottom) {
-      read.add(key)
-    }
-  }
-  return read
+export type ChatUnread = {
+  /** Oldest first. */
+  unread: readonly UnreadMessage[]
+  /** Older messages are still being read, so there may be more. */
+  isCounting: boolean
+  /** Takes the oldest unread message off the list, for the view to go to. */
+  takeNext: () => UnreadMessage | null
+  putBack: (message: UnreadMessage) => void
+  ownerScrolled: () => void
+  appScrolled: (distance: number) => void
 }
 
-type Chat = { key: string; record: ReadRecord | null; starts: Set<string>; view: UnreadView }
-
-function openChat(key: string): Chat {
-  return { key, record: loadReadRecord(key), starts: new Set(), view: NOTHING_UNREAD }
-}
-
-/** Tracks what the owner has read in one chat, kept across tabs and restarts. */
+/** What the owner has not read in one chat, kept across tabs and restarts. */
 export function useChatUnread({
   chatKey,
-  units,
-  own,
-  hasOlder,
+  chat,
   isShowing,
   scrollRef,
-  rowOf
+  rowOf,
+  loadOlder
 }: {
   /** Null where nothing is tracked. */
   chatKey: string | null
-  units: readonly UnreadUnit[]
-  own: readonly ReadOrder[]
-  /** Older messages exist that are not loaded. */
-  hasOlder: boolean
+  chat: LoadedChat
   /** The chat is in front and shows what its host holds now. */
   isShowing: boolean
   scrollRef: React.RefObject<HTMLElement | null>
-  rowOf: (scroller: HTMLElement, key: string) => HTMLElement | null
-}): UnreadView & { dismiss: () => void } {
+  /** The drawn element whose end is the message's end; null while it is not drawn or is folded. */
+  rowOf: (key: string) => HTMLElement | null
+  /** Reads older messages; false when there are none to read now. */
+  loadOlder: (isCaughtUp: () => boolean) => Promise<boolean>
+}): ChatUnread {
   const enabled = chatKey !== null && isShowing
   const reading = useWindowActive(enabled) && enabled
-  const chat = useRef<Chat | null>(null)
-  const arriving = useRef(true)
-  const [shown, setShown] = useState({ key: chatKey, view: NOTHING_UNREAD })
-  const latest = useRef({ units, own, hasOlder, rowOf })
-  useLayoutEffect(() => {
-    latest.current = { units, own, hasOlder, rowOf }
-  })
+  const record = useReadRecord(chatKey)
+  const [hand] = useState(() => createReadingByHand())
 
-  const show = useCallback((key: string, view: UnreadView) => {
-    setShown((previous) =>
-      previous.key === key && sameUnreadView(previous.view, view) ? previous : { key, view }
-    )
-  }, [])
-
-  const look = useCallback(() => {
-    if (chatKey === null) {
-      return
-    }
-    if (chat.current?.key !== chatKey) {
-      chat.current = openChat(chatKey)
-      arriving.current = true
-    }
-    const current = chat.current
-    const now = latest.current
-    const scroller = scrollRef.current
-    if (!scroller || (now.units.length === 0 && now.own.length === 0)) {
-      return
-    }
-    const record = current.record ?? firstReadRecord(now.own)
-    const oldest = now.units[0]
-    const next = lookAtChat({
-      units: now.units,
-      record,
-      view: current.view,
-      onScreen: reading
-        ? readEdges(
-            scroller,
-            (key) => now.rowOf(scroller, key),
-            unreadUnits(now.units, record),
-            current.starts
-          )
-        : new Set(),
-      arriving: reading && arriving.current,
-      hasGap: now.hasOlder && oldest !== undefined && oldest.at[0] > record.through[0]
-    })
-    if (reading) {
-      arriving.current = false
-    }
-    if (next.record !== current.record) {
-      saveReadRecord(chatKey, next.record)
-    }
-    current.record = next.record
-    current.view = next.view
-    show(chatKey, next.view)
-  }, [chatKey, reading, scrollRef, show])
-
-  // After the follow policy has placed the new rows, so a reply that lands on screen counts as seen.
   useEffect(() => {
-    if (!enabled) {
+    if (chatKey === null || !isShowing || chat.oldest === null) {
       return
     }
-    const frame = requestAnimationFrame(look)
-    return () => cancelAnimationFrame(frame)
-  }, [enabled, look, units, hasOlder])
+    const known = readRecordOf(chatKey)
+    // My Orca 1 could start a new chat's record at a clock time, past every message to come.
+    const isUsable = known && !(known.through[0] > 1e11 && chat.oldest[0] < 1e11)
+    writeReadRecord(chatKey, settleRecord(chat, isUsable ? known : firstReadRecord(chat)))
+  }, [chat, chatKey, isShowing])
 
+  const unread = useMemo(() => (record ? unreadMessages(chat, record) : NOTHING), [chat, record])
+
+  const isCounting = enabled && record !== null && hasUnreadGap(chat, record)
+  const loadPage = useEffectEvent(loadOlder)
+  const counting = useRef(isCounting)
+  useEffect(() => {
+    counting.current = isCounting
+    if (!isCounting) {
+      return
+    }
+    let left = false
+    void (async () => {
+      for (let page = 0; page < MAX_CATCH_UP_PAGES && !left; page += 1) {
+        if (!(await loadPage(() => !counting.current).catch(() => false))) {
+          return
+        }
+      }
+    })()
+    return () => {
+      left = true
+    }
+  }, [isCounting])
+
+  const look = useEffectEvent((): number | null => {
+    const scroller = scrollRef.current
+    if (chatKey === null || !reading || !scroller) {
+      return null
+    }
+    const view = scroller.getBoundingClientRect()
+    const bottom = view.bottom - nativeChatDockFade(scroller) + EDGE_TOLERANCE_PX
+    const onScreen = new Set<string>()
+    for (const { key } of unread) {
+      const row = rowOf(key)?.getBoundingClientRect()
+      if (row && row.height > 0 && row.bottom > view.top && row.bottom <= bottom) {
+        onScreen.add(key)
+      }
+    }
+    const { read, waitMs } = hand.look(onScreen)
+    const known = readRecordOf(chatKey)
+    if (known) {
+      writeReadRecord(chatKey, markRead(known, read))
+    }
+    return waitMs
+  })
+  const [watch] = useState(() => ({ again: () => {} }))
   useEffect(() => {
     const scroller = scrollRef.current
     if (!reading || !scroller) {
       return
     }
     let frame = 0
-    const onMove = (): void => {
+    let timer = 0
+    const again = (): void => {
       if (frame === 0) {
         frame = requestAnimationFrame(() => {
           frame = 0
-          look()
+          window.clearTimeout(timer)
+          const waitMs = look()
+          if (waitMs !== null) {
+            timer = window.setTimeout(again, waitMs)
+          }
         })
       }
     }
-    scroller.addEventListener('scroll', onMove, { passive: true })
-    const resize = new ResizeObserver(onMove)
-    resize.observe(scroller)
+    watch.again = again
+    again()
+    scroller.addEventListener('scroll', again, { passive: true })
+    const resized = new ResizeObserver(again)
+    resized.observe(scroller)
     return () => {
       cancelAnimationFrame(frame)
-      scroller.removeEventListener('scroll', onMove)
-      resize.disconnect()
-      arriving.current = true
+      window.clearTimeout(timer)
+      scroller.removeEventListener('scroll', again)
+      resized.disconnect()
+      watch.again = () => {}
     }
-  }, [reading, look, scrollRef])
+  }, [reading, scrollRef, watch])
+  useEffect(() => watch.again(), [unread, watch])
+  // Coming back to a chat puts it on screen; the owner did not scroll there.
+  useEffect(() => (enabled ? hand.away : undefined), [enabled, hand])
 
-  // A chat left and opened again starts without the divider its last visit already answered.
-  useEffect(() => {
-    if (!enabled) {
-      return
+  const takeNext = useCallback((): UnreadMessage | null => {
+    const known = chatKey === null ? null : readRecordOf(chatKey)
+    const next = known ? unreadMessages(chat, known)[0] : undefined
+    if (chatKey === null || !known || !next) {
+      return null
     }
-    return () => {
-      const current = chat.current
-      if (current?.view.settled) {
-        current.view = NOTHING_UNREAD
-        show(current.key, NOTHING_UNREAD)
+    hand.appScrolled(Number.POSITIVE_INFINITY)
+    writeReadRecord(chatKey, markRead(known, new Set([next.key])))
+    return next
+  }, [chat, chatKey, hand])
+  const putBack = useCallback(
+    (message: UnreadMessage) => {
+      const known = chatKey === null ? null : readRecordOf(chatKey)
+      if (chatKey !== null && known) {
+        writeReadRecord(chatKey, markUnread(known, message))
       }
-    }
-  }, [enabled, show])
-
-  const dismiss = useCallback(() => {
-    const current = chat.current
-    if (current?.view.settled) {
-      current.view = NOTHING_UNREAD
-      show(current.key, NOTHING_UNREAD)
-    }
-  }, [show])
-
-  return { ...(shown.key === chatKey ? shown.view : NOTHING_UNREAD), dismiss }
+    },
+    [chatKey]
+  )
+  const ownerScrolled = useCallback(() => {
+    hand.ownerScrolled()
+    watch.again()
+  }, [hand, watch])
+  return {
+    unread,
+    isCounting,
+    takeNext,
+    putBack,
+    ownerScrolled,
+    appScrolled: hand.appScrolled
+  }
 }

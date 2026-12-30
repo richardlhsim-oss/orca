@@ -1,47 +1,89 @@
 import type { NativeChatTranscriptSlot } from '@/components/native-chat/conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotKey } from '@/components/native-chat/conversation/slots/native-chat-transcript-slot-selection'
-import { nativeChatSlotJournalPosition } from '@/components/native-chat/viewport/new-rows/native-chat-new-rows-marker'
 import { nativeChatRowRendersProse } from '#shared/native-chat/transcript/folding/native-chat-trailing-run'
-import type { ReadOrder, UnreadUnit } from './read-position'
+import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import {
+  compareReadOrder,
+  type LoadedChat,
+  type ReadOrder,
+  type UnreadMessage
+} from './read-position'
 
-/** The messages in a chat that can be unread, and where the owner's own ones stand. Tool work is
- *  not a message, nor is a notice from Orca. */
-export function chatUnreadUnits(slots: readonly NativeChatTranscriptSlot[]): {
-  units: UnreadUnit[]
-  own: ReadOrder[]
+/** In a chat with a journal, a message without a place in it is still on its way there. */
+function arrivedAt(
+  { journalPosition, timestamp }: NativeChatMessage,
+  hasJournal: boolean
+): ReadOrder | null {
+  if (journalPosition) {
+    return [journalPosition.sequence, journalPosition.index]
+  }
+  return hasJournal || timestamp === null ? null : [timestamp, 0]
+}
+
+/** Another agent's message to this one, such as a worker's report; not the card for a start. */
+function isReport(message: NativeChatMessage): boolean {
+  return message.role === 'user' && message.from !== undefined && !message.agentStart
+}
+
+/** The messages a chat counts: each turn's finished reply, and each report. Tool steps, progress
+ *  lines, notices from Orca and the owner's own messages are not counted. */
+export function chatUnreadUnits(
+  slots: readonly NativeChatTranscriptSlot[],
+  hasJournal: boolean
+): Omit<LoadedChat, 'hasOlder'> & {
+  /** The reply being written at the end right now. */
+  writing: string | null
 } {
-  const units: UnreadUnit[] = []
+  const messages: UnreadMessage[] = []
   const own: ReadOrder[] = []
-  const writer = slots.findLast(
-    (slot) => slot.kind === 'message' && slot.activeTurnIsWorking && slot.message.role !== 'user'
-  )
+  let oldest: ReadOrder | null = null
+  let openFrom: ReadOrder | null = null
+  const earlier = (left: ReadOrder | null, right: ReadOrder): ReadOrder =>
+    left && compareReadOrder(left, right) <= 0 ? left : right
   for (const slot of slots) {
-    if (slot.kind !== 'message' || !slot.drawsMessage) {
+    if (slot.kind !== 'message') {
       continue
     }
     const { message } = slot
-    const journal = nativeChatSlotJournalPosition(slot)
-    const at: ReadOrder | null = journal
-      ? [journal.sequence, journal.index]
-      : message.timestamp === null
-        ? null
-        : [message.timestamp, 0]
+    const at = arrivedAt(message, hasJournal)
     if (!at) {
       continue
     }
-    if (message.role === 'user' && message.from === undefined) {
-      own.push(at)
-    } else if (
-      (message.role !== 'system' && nativeChatRowRendersProse(message)) ||
-      slot.receipt ||
-      slot.itemNotes
-    ) {
-      units.push({
-        key: nativeChatSlotKey(slot),
-        at,
-        ...(slot === writer ? { growing: true } : {})
-      })
+    oldest = earlier(oldest, at)
+    if (message.role === 'user' && !message.from) {
+      if (!message.automationRun) {
+        own.push(at)
+      }
+      continue
+    }
+    if (message.role !== 'user' && slot.activeTurnIsWorking) {
+      openFrom = earlier(openFrom, at)
+      continue
+    }
+    if (!slot.drawsMessage) {
+      continue
+    }
+    if (message.role === 'assistant') {
+      const endsReply = slot.endsResponse ?? !slot.continuesTurn
+      if (endsReply && nativeChatRowRendersProse(message)) {
+        messages.push({ key: nativeChatSlotKey(slot), at })
+      }
+      continue
+    }
+    for (const member of slot.updates ?? [message]) {
+      const memberAt = arrivedAt(member, hasJournal)
+      if (memberAt && isReport(member)) {
+        messages.push({ key: member.id, at: memberAt })
+      }
     }
   }
-  return { units, own }
+  const last = slots.at(-1)
+  const writing =
+    last?.kind === 'message' &&
+    last.activeTurnIsWorking &&
+    last.message.role === 'assistant' &&
+    nativeChatRowRendersProse(last.message)
+      ? nativeChatSlotKey(last)
+      : null
+  return { messages, own, oldest, openFrom, writing }
 }

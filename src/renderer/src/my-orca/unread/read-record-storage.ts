@@ -1,33 +1,41 @@
 import { isPlainRecord } from '#shared/validation/plain-record'
-import type { ReadRecord } from './read-position'
+import type { ReadOrder, ReadRecord, UnreadMessage } from './read-position'
 
 const PREFIX = 'my-orca.read:'
 const KEPT_CHATS = 1000
 
-type StoredRecord = { through: [number, number]; seen: string[]; savedAt: number }
+type StoredRecord = ReadRecord & { savedAt: number }
 
-function isStoredRecord(value: unknown): value is StoredRecord {
-  if (!isPlainRecord(value)) {
-    return false
-  }
-  const { through, seen, savedAt } = value
+function isReadOrder(value: unknown): value is ReadOrder {
   return (
-    Array.isArray(through) &&
-    through.length === 2 &&
-    through.every((part) => typeof part === 'number') &&
-    Array.isArray(seen) &&
-    seen.every((key) => typeof key === 'string') &&
-    typeof savedAt === 'number'
+    Array.isArray(value) && value.length === 2 && value.every((part) => typeof part === 'number')
   )
 }
 
+function isUnreadMessage(value: unknown): value is UnreadMessage {
+  return isPlainRecord(value) && typeof value.key === 'string' && isReadOrder(value.at)
+}
+
 function parse(raw: string | null): StoredRecord | null {
+  let value: unknown
   try {
-    const value: unknown = raw === null ? null : JSON.parse(raw)
-    return isStoredRecord(value) ? value : null
+    value = raw === null ? null : JSON.parse(raw)
   } catch {
     return null
   }
+  if (!isPlainRecord(value)) {
+    return null
+  }
+  // My Orca 1 kept no list of unread messages.
+  const { through, seen, savedAt, unread = [] } = value
+  return isReadOrder(through) &&
+    Array.isArray(seen) &&
+    seen.every((key) => typeof key === 'string') &&
+    Array.isArray(unread) &&
+    unread.every(isUnreadMessage) &&
+    typeof savedAt === 'number'
+    ? { through, seen, unread, savedAt }
+    : null
 }
 
 export function loadReadRecord(
@@ -35,7 +43,7 @@ export function loadReadRecord(
   storage: Storage = localStorage
 ): ReadRecord | null {
   const stored = parse(storage.getItem(PREFIX + chatKey))
-  return stored && { through: stored.through, seen: stored.seen }
+  return stored && { through: stored.through, seen: stored.seen, unread: stored.unread }
 }
 
 export function saveReadRecord(
@@ -52,6 +60,17 @@ export function saveReadRecord(
   if (isNew) {
     dropOldest(storage)
   }
+}
+
+/** Another window read or received something in this chat. */
+export function onReadRecordChanged(chatKey: string, listener: () => void): () => void {
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key === PREFIX + chatKey) {
+      listener()
+    }
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
 }
 
 function dropOldest(storage: Storage): void {

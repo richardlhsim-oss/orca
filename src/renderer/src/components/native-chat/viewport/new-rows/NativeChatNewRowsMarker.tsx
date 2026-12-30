@@ -37,8 +37,10 @@ export function NativeChatNewRowsMarker({
       aria-label={label}
       // Nothing to click; pulled up over your bubble's copy button, it must not take its clicks or hover.
       className={cn(
-        'pointer-events-none flex items-center gap-3 text-2xs font-semibold uppercase tracking-[0.05em] text-chat-unread',
-        className
+        // Takes no room, so the line coming or going never moves what is being read.
+        'pointer-events-none relative -top-1 flex h-0 items-center gap-3 text-2xs font-semibold uppercase tracking-[0.05em] text-chat-unread',
+        className,
+        '-mb-4'
       )}
     >
       <span>{label}</span>

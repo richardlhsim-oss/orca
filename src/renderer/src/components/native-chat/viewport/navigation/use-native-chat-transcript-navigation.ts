@@ -18,7 +18,11 @@ import {
   nativeChatSlotKeyAt
 } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
-import { nativeChatRailJumpStep, useNativeChatHistoryJump } from './use-native-chat-history-jump'
+import {
+  nativeChatRailJumpStep,
+  useNativeChatHistoryJump,
+  type HistoryJumpResult
+} from './use-native-chat-history-jump'
 import { useNativeChatRailJumpLanding } from './use-native-chat-rail-jump-landing'
 import { useNativeChatBotLinkJump } from './use-native-chat-bot-link-jump'
 import { useNativeChatMessageReveal } from './use-native-chat-message-reveal'
@@ -158,6 +162,7 @@ export function useNativeChatNavigation({
           messageId: target.id,
           requestId: nextRequestId(),
           fromLink: true,
+          highlight: target.highlight,
           offset: target.offset
         })
         return 'landed'
@@ -288,6 +293,15 @@ export function useNativeChatNavigation({
     },
     [beginNavigation, readerLeavesEnd, startHistoryJump]
   )
+  /** Goes to a message wherever it is, reading older pages until it is loaded. */
+  const revealUnread = useCallback(
+    (id: string, sequence: number | undefined, settled: (result: HistoryJumpResult) => void) => {
+      beginNavigation()
+      readerLeavesEnd()
+      startHistoryJump({ kind: 'item', id, sequence, unfold: true, highlight: true }, settled)
+    },
+    [beginNavigation, readerLeavesEnd, startHistoryJump]
+  )
   const jumpToLatest = useCallback(() => {
     returnToLive?.()
     beginNavigation()
@@ -317,6 +331,7 @@ export function useNativeChatNavigation({
     selectRailItem,
     revealDiff,
     revealItem,
+    revealUnread,
     jumpToLatest,
     returnToLive,
     pendingRailId: historyJump.pending?.kind === 'rail' ? historyJump.pending.id : null

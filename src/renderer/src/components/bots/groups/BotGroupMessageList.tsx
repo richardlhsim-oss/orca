@@ -42,6 +42,8 @@ type BotGroupReadingAnchor = { atEnd: true } | { atEnd: false; row: string; offs
 type BotGroupFileContexts = ReturnType<typeof useBotGroupFileContexts>
 type BotGroupFileContext = BotGroupFileContexts extends ReadonlyMap<string, infer V> ? V : never
 
+function noop(): void {}
+
 /** A line posted again further down is another row, so the reading position does not follow it. */
 const rowKey = ({ id, sequence }: TimelineMessage) => `${id}@${sequence}`
 
@@ -70,7 +72,7 @@ export function BotGroupMessageList({
   revealRef,
   scrollMessageToTop,
   unaskedOwnerIds,
-  unread
+  newLineAbove
 }: {
   messages: readonly TimelineMessage[]
   hostId: BotGroup['hostId']
@@ -99,8 +101,8 @@ export function BotGroupMessageList({
   scrollMessageToTop: (row: HTMLElement, edge?: 'start' | 'end', inset?: number) => void
   /** Owner posts whose stored turns and remote asks are both empty. */
   unaskedOwnerIds: ReadonlySet<string>
-  /** The first unread reply, which the "New" line sits above. */
-  unread: { divider: string | null; dismiss: () => void }
+  /** The oldest unread reply, which the "New" line sits above. */
+  newLineAbove: string | undefined
 }): React.JSX.Element {
   const virtualizerScrollOffset = useRef<(() => number | null | undefined) | null>(null)
   const { scrollMargin, sizerRef } = useNativeChatScrollMargin({
@@ -207,11 +209,13 @@ export function BotGroupMessageList({
             }
           : { atEnd: true }
     }
+    // New rows below move the end away without a scroll.
+    capture()
     element.addEventListener('scroll', capture, { passive: true })
     return () => {
       element.removeEventListener('scroll', capture)
     }
-  }, [isVisible, readerAtEnd, scrollRef])
+  }, [isVisible, messages, readerAtEnd, scrollRef])
 
   // Restore only once the virtualizer itself has attached its scrollElement (after commit 2's
   // layout effect); before attachment getOffsetForIndex returns [0, 'start'].
@@ -327,12 +331,12 @@ export function BotGroupMessageList({
                 )}
                 {message.turns.map((turn) => (
                   <Fragment key={turn.operationId}>
-                    {unread.divider === turn.operationId ? (
+                    {newLineAbove === turn.operationId ? (
                       <NativeChatNewRowsMarker
                         marker={{
                           key: turn.operationId,
                           place: 'above-row',
-                          onDismiss: unread.dismiss
+                          onDismiss: noop
                         }}
                       />
                     ) : null}

@@ -202,7 +202,7 @@ export function useNativeChatReadingPosition({
       }
       const cached = cachedDetachedRef.current
       const next =
-        cached && cached.tabId === tab.tabId && cached.key === key
+        cached?.position && cached.tabId === tab.tabId && cached.key === key
           ? cached.position
           : container && !latest.current.readerAtEnd()
             ? readingPositionOf(

@@ -1,26 +1,30 @@
 /** When a message arrived: a journal position, or a time where the chat keeps no journal. */
 export type ReadOrder = readonly [major: number, minor: number]
 
-export type UnreadUnit = {
+export type UnreadMessage = {
   /** The row drawing the message. */
   key: string
   at: ReadOrder
-  /** The agent is still writing it, so seeing it now does not settle it. */
-  growing?: boolean
 }
 
-/** What the owner has had on screen: everything up to `through`, and `seen` beyond it. */
-export type ReadRecord = { through: ReadOrder; seen: readonly string[] }
-
-export type UnreadView = {
-  /** Row the "New" line sits above. */
-  divider: string | null
-  /** The divider's news has all been read; it stays until something newer needs one. */
-  settled: boolean
-  unread: readonly string[]
+/** What a loaded stretch of a chat holds. */
+export type LoadedChat = {
+  /** Finished replies and reports. */
+  messages: readonly UnreadMessage[]
+  /** The owner's own messages. */
+  own: readonly ReadOrder[]
+  oldest: ReadOrder | null
+  /** Where the turn still running begins: its reply is not finished, so nothing past here is settled. */
+  openFrom: ReadOrder | null
+  hasOlder: boolean
 }
 
-export const NOTHING_UNREAD: UnreadView = { divider: null, settled: true, unread: [] }
+/** Everything up to `through` is read, except `unread`. Past it, only `seen` is read. */
+export type ReadRecord = {
+  through: ReadOrder
+  seen: readonly string[]
+  unread: readonly UnreadMessage[]
+}
 
 const BEFORE_EVERYTHING: ReadOrder = [-1, 0]
 const MAX_SEEN = 500
@@ -29,101 +33,76 @@ export function compareReadOrder(left: ReadOrder, right: ReadOrder): number {
   return left[0] - right[0] || left[1] - right[1]
 }
 
-/** A chat opened for the first time: the owner's own last message proves they had read up to it. */
-export function firstReadRecord(ownMessages: readonly ReadOrder[]): ReadRecord {
-  return {
-    through: ownMessages.reduce(
-      (latest, at) => (compareReadOrder(at, latest) > 0 ? at : latest),
-      BEFORE_EVERYTHING
-    ),
-    seen: []
-  }
+const isAfter = (left: ReadOrder, right: ReadOrder): boolean => compareReadOrder(left, right) > 0
+
+function newest(positions: readonly ReadOrder[], start: ReadOrder): ReadOrder {
+  return positions.reduce((latest, at) => (isAfter(at, latest) ? at : latest), start)
 }
 
-export function unreadUnits(units: readonly UnreadUnit[], record: ReadRecord): UnreadUnit[] {
-  const seen = new Set(record.seen)
-  return units.filter(
-    (unit) => compareReadOrder(unit.at, record.through) > 0 && !seen.has(unit.key)
-  )
+/** A chat opened for the first time: the owner's own last message proves they had read up to it.
+ *  Without one, only what is loaded can be new. */
+export function firstReadRecord({ own, oldest, hasOlder }: LoadedChat): ReadRecord {
+  const start: ReadOrder = hasOlder && oldest ? [oldest[0], oldest[1] - 1] : BEFORE_EVERYTHING
+  return { through: newest(own, start), seen: [], unread: [] }
 }
 
-/** Marks messages read. `through` moves only past messages known to be read, and never over
- *  older ones that are not loaded (`hasGap`). */
-export function markRead(
-  units: readonly UnreadUnit[],
-  record: ReadRecord,
-  onScreen: ReadonlySet<string>,
-  hasGap: boolean
-): ReadRecord {
-  const newlyRead = unreadUnits(units, record).filter(
-    (unit) => !unit.growing && onScreen.has(unit.key)
-  )
-  if (newlyRead.length === 0) {
+/** Older messages the record does not know yet are still on the host. */
+export function hasUnreadGap({ oldest, hasOlder }: LoadedChat, { through }: ReadRecord): boolean {
+  return hasOlder && oldest !== null && isAfter(oldest, through)
+}
+
+/** Every unread message, oldest first, loaded or not. */
+export function unreadMessages(chat: LoadedChat, record: ReadRecord): readonly UnreadMessage[] {
+  const read = new Set(record.seen)
+  const known = new Set(record.unread.map(({ key }) => key))
+  return [
+    ...record.unread,
+    ...chat.messages.filter(
+      ({ key, at }) => isAfter(at, record.through) && !read.has(key) && !known.has(key)
+    )
+  ].toSorted((left, right) => compareReadOrder(left.at, right.at))
+}
+
+/** Writes what is loaded into the record, so a message stays counted once its row is not loaded. */
+export function settleRecord(chat: LoadedChat, record: ReadRecord): ReadRecord {
+  if (hasUnreadGap(chat, record)) {
     return record
   }
-  const seen = [...record.seen, ...newlyRead.map((unit) => unit.key)]
-  if (hasGap && seen.length <= MAX_SEEN) {
-    return { through: record.through, seen }
-  }
-  const read = new Set(seen)
-  let { through } = record
-  for (const unit of units.toSorted((left, right) => compareReadOrder(left.at, right.at))) {
-    if (compareReadOrder(unit.at, through) <= 0) {
-      continue
-    }
-    if (!read.has(unit.key)) {
-      break
-    }
-    through = unit.at
-  }
-  const passed = new Set(
-    units.filter((unit) => compareReadOrder(unit.at, through) <= 0).map((unit) => unit.key)
+  const isSettled = (at: ReadOrder): boolean =>
+    isAfter(at, record.through) && (!chat.openFrom || isAfter(chat.openFrom, at))
+  const settled = chat.messages.filter(({ at }) => isSettled(at))
+  const through = newest(
+    [...settled.map(({ at }) => at), ...chat.own.filter(isSettled)],
+    record.through
   )
-  return { through, seen: seen.filter((key) => !passed.has(key)).slice(-MAX_SEEN) }
-}
-
-/** One look at the chat: what is on screen becomes read, and the divider and count follow. */
-export function lookAtChat({
-  units,
-  record,
-  view,
-  onScreen,
-  arriving,
-  hasGap
-}: {
-  units: readonly UnreadUnit[]
-  record: ReadRecord
-  view: UnreadView
-  /** Messages fully seen; empty while the window or the chat is not in front. */
-  onScreen: ReadonlySet<string>
-  /** The owner just came back to this chat: news on screen already still gets its divider. */
-  arriving: boolean
-  hasGap: boolean
-}): { record: ReadRecord; view: UnreadView } {
-  const before = unreadUnits(units, record)
-  const nextRecord = markRead(units, record, onScreen, hasGap)
-  const unread = unreadUnits(units, nextRecord)
-    .filter((unit) => !onScreen.has(unit.key))
-    .map((unit) => unit.key)
-  const { divider, settled } = view
-  const news = arriving ? before.map((unit) => unit.key) : unread
-  const needsDivider =
-    news[0] !== undefined && (arriving || settled || !units.some((unit) => unit.key === divider))
+  if (compareReadOrder(through, record.through) === 0) {
+    return record
+  }
+  const passed = new Set(settled.map(({ key }) => key))
   return {
-    record: nextRecord,
-    view: {
-      divider: needsDivider ? news[0] : divider,
-      settled: unread.length === 0,
-      unread
-    }
+    through,
+    unread: unreadMessages({ ...chat, messages: settled }, record).map(({ key, at }) => ({
+      key,
+      at
+    })),
+    seen: record.seen.filter((key) => !passed.has(key))
   }
 }
 
-export function sameUnreadView(left: UnreadView, right: UnreadView): boolean {
-  return (
-    left.divider === right.divider &&
-    left.settled === right.settled &&
-    left.unread.length === right.unread.length &&
-    left.unread.every((key, index) => key === right.unread[index])
-  )
+export function markRead(record: ReadRecord, keys: ReadonlySet<string>): ReadRecord {
+  if (keys.size === 0) {
+    return record
+  }
+  const unread = record.unread.filter(({ key }) => !keys.has(key))
+  const known = new Set(record.unread.map(({ key }) => key))
+  const seen = [...keys].filter((key) => !known.has(key) && !record.seen.includes(key))
+  return { ...record, unread, seen: [...record.seen, ...seen].slice(-MAX_SEEN) }
+}
+
+export function markUnread(record: ReadRecord, message: UnreadMessage): ReadRecord {
+  return {
+    ...record,
+    seen: record.seen.filter((key) => key !== message.key),
+    unread: [...record.unread.filter(({ key }) => key !== message.key), message]
+  }
 }

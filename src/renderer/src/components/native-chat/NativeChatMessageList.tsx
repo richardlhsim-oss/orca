@@ -7,7 +7,9 @@ import { NativeChatTranscriptColumn } from './NativeChatTranscriptColumn'
 import { NativeChatNewRowsAnnouncement } from './viewport/new-rows/NativeChatNewRowsMarker'
 import { useTranscriptUnread } from '@/my-orca/unread/use-transcript-unread'
 import { UnreadJumpButton } from '@/my-orca/unread/UnreadJumpButton'
-import { useSendHold } from '@/my-orca/unread/use-send-hold'
+import { useUnreadJump } from '@/my-orca/unread/use-unread-jump'
+import { useTranscriptPlace } from '@/my-orca/stay-put/use-transcript-place'
+import { SentNote } from '@/my-orca/stay-put/SentNote'
 import { useNativeChatRowTypography } from './viewport/virtualization/use-native-chat-row-typography'
 import { useNativeChatShownRows } from './conversation/slots/use-native-chat-shown-rows'
 import { useCallback, useMemo, useRef } from 'react'
@@ -161,23 +163,17 @@ export function NativeChatMessageList({
     workingStartedAt,
     settledTurns
   })
-  const {
-    expandedTurnIds,
-    expandTurn,
-    onToggleExpandedTurn,
-    turnToggleRevision,
-    holdingWork,
-    turnChange
-  } = useNativeChatTurnFoldMotion({
-    scrollRef,
-    transcriptKey,
-    isVisible,
-    isWorking: turnWorking,
-    liveTurnKey,
-    turnKeys,
-    turnStatuses,
-    reading: historyRetention.reading
-  })
+  const { expandedTurnIds, expandTurn, onToggleExpandedTurn, holdingWork, turnChange } =
+    useNativeChatTurnFoldMotion({
+      scrollRef,
+      transcriptKey,
+      isVisible,
+      isWorking: turnWorking,
+      liveTurnKey,
+      turnKeys,
+      turnStatuses,
+      reading: historyRetention.reading
+    })
   const displayWorking = working || holdingWork
   // The host's status can clear just before the turn's end arrives; the Stop its rows record holds.
   const stopping = stopRequested || (working && hostWork?.stopTaken === true)
@@ -238,11 +234,15 @@ export function NativeChatMessageList({
   const newRows = useTranscriptUnread({
     slots,
     chatKey: subagentId === null && session.sessionId ? transcriptKey : null,
-    hasOlder: showOlderHistory,
-    isShowing: isVisible && session.readCurrent === true,
-    scrollRef
+    hasJournal: journalItems !== undefined,
+    hasOlder: hasMore,
+    isShowing: isVisible && session.readCurrent === true && session.returnToLive === undefined,
+    scrollRef,
+    loadOlder: () => {
+      historyRetention.leaveEnd()
+      return olderHistory.loadEarlier().then((result) => result === 'applied')
+    }
   })
-  const sendHold = useSendHold()
   const transcriptWindow = useNativeChatTranscriptWindow({
     scrollRef,
     slots,
@@ -254,6 +254,13 @@ export function NativeChatMessageList({
     typography,
     transcriptKey
   })
+  const transcriptPlace = useTranscriptPlace({
+    slots,
+    scrollRef,
+    deliveryNotices,
+    unpassed: newRows.unpassed,
+    rowStart: transcriptWindow.rowStart
+  })
   const transcriptScroll = useNativeChatTranscriptScroll({
     scrollRef,
     contentRef,
@@ -262,9 +269,8 @@ export function NativeChatMessageList({
     isWorking: displayWorking,
     showsTailRow: tail.tailRow !== null,
     isVisible,
-    turnToggleRevision,
     alignToViewportTop: transcriptWindow.alignToViewportTop,
-    isAlignPending: () => sendHold.held() || transcriptWindow.isAlignPending(),
+    isAlignPending: transcriptWindow.isAlignPending,
     scrollToEnd: transcriptWindow.scrollToEnd,
     restoreScrollOffset: transcriptWindow.restoreScrollOffset,
     consumeProgrammaticScroll: transcriptWindow.consumeProgrammaticScroll,
@@ -272,10 +278,12 @@ export function NativeChatMessageList({
     reconcileReaderScroll: transcriptWindow.reconcileReaderScroll,
     onLeaveEnd: historyRetention.leaveEnd,
     onReturnToEnd: historyRetention.returnToEnd,
-    onToggleResumesFollowing: historyRetention.resumeLive,
-    transcriptKey
+    transcriptKey,
+    isLoaded: slots.length > 0 && session.readCurrent !== false,
+    unreadStarts: transcriptPlace.unreadStarts,
+    onAppScroll: newRows.appScrolled
   })
-  const { showJump, onScroll, scrollToBottom, readerAtEnd, scrollMessageToTop, readerLeavesEnd } =
+  const { showJump, onScroll, scrollToBottom, scrollMessageToTop, readerLeavesEnd } =
     transcriptScroll
   const toolRunScroll = useToolRunScroll(scrollRef, isVisible, transcriptWindow, transcriptScroll)
   const olderHistory = useNativeChatOlderHistoryAutoload({
@@ -320,7 +328,8 @@ export function NativeChatMessageList({
     scrollRef,
     scrollMessageToTop,
     readerLeavesEnd,
-    readerAtEnd,
+    // Coming back shows the same line, also when it was the last one.
+    readerAtEnd: () => false,
     scrollToBottom,
     expandFoldedItem: (itemId) => {
       const turnKey = transcript.foldedTurnOf(itemId)
@@ -332,16 +341,19 @@ export function NativeChatMessageList({
     }
   })
   const { askForOlder } = historyRetention
+  const { ownerScrolled } = newRows
   const onReaderScroll = useCallback(
     (gesture?: ReaderGesture) => {
       navigation.beginNavigation()
-      sendHold.release()
-      transcriptScroll.recordReaderScroll()
+      transcriptScroll.recordReaderScroll(gesture)
+      if (gesture) {
+        ownerScrolled()
+      }
       if (gesture && readerGestureDirection(gesture) !== 1) {
         askForOlder()
       }
     },
-    [navigation, transcriptScroll, askForOlder, sendHold]
+    [navigation, transcriptScroll, askForOlder, ownerScrolled]
   )
   const readerInput = useNativeChatReaderScrollInput(scrollRef, {
     onReaderScroll,
@@ -350,12 +362,16 @@ export function NativeChatMessageList({
     onLeaveEnd: readerLeavesEnd,
     onScrollGesture: transcriptScroll.forwardedGesture
   })
+  const { stay } = transcriptScroll
+  const { onSend } = transcriptPlace
+  const goToNextUnread = useUnreadJump(newRows, navigation.revealUnread)
   useNativeChatMessageListHandle(ref, {
     readerAtEnd: transcriptScroll.isFollowingEnd,
-    onStay: sendHold.hold,
     navigation,
-    scrollToBottom,
-    onSent: newRows.dismiss,
+    onSent: useCallback(() => {
+      stay()
+      onSend()
+    }, [stay, onSend]),
     revealFindMatch: readerInput.revealFindMatch,
     slots: transcript.slots
   })
@@ -400,7 +416,12 @@ export function NativeChatMessageList({
                     range={transcriptWindow.visibleRange}
                     scrollRef={scrollRef}
                   />
-                  <UnreadJumpButton unread={newRows.unread} onJump={navigation.revealItem} />
+                  <SentNote isShown={transcriptPlace.isSentShown} />
+                  <UnreadJumpButton
+                    count={newRows.unread.length}
+                    isCounting={newRows.isCounting}
+                    onNext={goToNextUnread}
+                  />
                 </>
               )
             }

@@ -20,6 +20,7 @@ export type NativeChatHistoryJumpTarget =
       budget?: { pages: number }
       /** Open the closed turn that hides the message. */
       unfold?: true
+      highlight?: true
     }
   | { kind: 'subagent'; agentId: string }
 

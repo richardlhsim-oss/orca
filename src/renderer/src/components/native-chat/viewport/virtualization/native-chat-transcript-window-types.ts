@@ -20,6 +20,8 @@ export type NativeChatTranscriptWindow = {
   releaseEndPin: () => void
   /** Pin through the virtualizer’s scroll owner to avoid competing writes; its last-row end includes trailing chrome. */
   scrollToEnd: () => void
+  /** Where the row at this index begins, drawn or not. */
+  rowStart: (index: number) => number | undefined
   /** Restore a detached reader offset through the virtualizer's scroll owner. */
   restoreScrollOffset: (offset: number) => void
   markProgrammaticScroll: (offset: number) => void

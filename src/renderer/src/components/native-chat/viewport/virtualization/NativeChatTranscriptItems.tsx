@@ -132,15 +132,11 @@ export function NativeChatTranscriptItems({
                           newRowsMarker={
                             rowKeys[item.index] === newRowsMarker?.key ? newRowsMarker : undefined
                           }
-                          newRowsMarkerBelow={
-                            newRowsMarker?.place === 'above-row' &&
-                            rowKeys[item.index + 1] === newRowsMarker.key
-                          }
                           joinsActivityAbove={nativeChatSlotJoinsActivityAbove({
                             slot,
                             previous: slots[item.index - 1],
                             timedRowsAfter: placed?.afterMessage,
-                            markerKey: newRowsMarker?.key
+                            markerKey: undefined
                           })}
                         />
                       </div>
