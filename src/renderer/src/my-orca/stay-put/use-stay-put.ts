@@ -3,6 +3,9 @@ import { createChatOpening, type ChatOpening } from './chat-opening'
 import { createKeptPlace, type KeptPlace } from './kept-place'
 import { createReaderHand, type ReaderHand } from './reader-hand'
 
+/** The message box handles these itself, so the browser reports no typing for them. */
+const EDITING_KEYS: ReadonlySet<string> = new Set(['Backspace', 'Delete', 'Enter'])
+
 export type StayPut = { hand: ReaderHand; place: KeptPlace; opening: ChatOpening }
 
 /** The owner's rule for every chat: the view moves by itself only while they asked for it. */
@@ -44,6 +47,16 @@ export function useStayPut({
     }
     const pane = scroller.closest('[data-native-chat-root]') ?? document
     const onType = (): void => stop()
+    const onKey = (event: Event): void => {
+      if (
+        event instanceof KeyboardEvent &&
+        EDITING_KEYS.has(event.key) &&
+        event.target instanceof HTMLElement &&
+        event.target.isContentEditable
+      ) {
+        stop()
+      }
+    }
     const onSelect = (): void => {
       const selection = document.getSelection()
       if (selection && !selection.isCollapsed && scroller.contains(selection.anchorNode)) {
@@ -51,6 +64,8 @@ export function useStayPut({
       }
     }
     pane.addEventListener('beforeinput', onType, true)
+    pane.addEventListener('keydown', onKey, true)
+    pane.addEventListener('cut', onType, true)
     // A pasted or dropped picture makes the input box grow without any typing.
     pane.addEventListener('paste', onType, true)
     pane.addEventListener('drop', onType, true)
@@ -63,6 +78,8 @@ export function useStayPut({
     }
     return () => {
       pane.removeEventListener('beforeinput', onType, true)
+      pane.removeEventListener('keydown', onKey, true)
+      pane.removeEventListener('cut', onType, true)
       pane.removeEventListener('paste', onType, true)
       pane.removeEventListener('drop', onType, true)
       document.removeEventListener('selectionchange', onSelect)
