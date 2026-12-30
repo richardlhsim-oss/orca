@@ -27499,9 +27499,6 @@
       },
       "nativeChat": {
         "followUpBehaviorTitle": "Colocar mensagens de acompanhamento na fila",
-        "scrollToLatestOnSendTitle": "Rolar até o mais recente ao enviar",
-        "scrollToLatestOnSendCopy": "Acompanhe a resposta ao enviar uma mensagem, mesmo se você tiver rolado para cima.",
-        "scrollToLatestOnSendSearchPosition": "posição",
         "markNewMessagesTitle": "Marcar novas mensagens",
         "markNewMessagesCopy": "Marque onde começam as novas mensagens ao voltar. Se você estava na mensagem mais recente, role até o marcador.",
         "markNewMessagesSearchUnread": "não lida",

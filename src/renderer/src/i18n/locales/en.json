@@ -26188,9 +26188,6 @@
       },
       "nativeChat": {
         "followUpBehaviorTitle": "Queue follow-ups",
-        "scrollToLatestOnSendTitle": "Scroll to latest when sending",
-        "scrollToLatestOnSendCopy": "Follow the reply when you send a message, even if you’ve scrolled up.",
-        "scrollToLatestOnSendSearchPosition": "position",
         "markNewMessagesTitle": "Mark new messages",
         "markNewMessagesCopy": "Mark where new messages start when you return. If you were at the latest message, scroll to the marker.",
         "markNewMessagesSearchUnread": "unread",

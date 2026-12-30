@@ -26169,9 +26169,6 @@
       },
       "nativeChat": {
         "followUpBehaviorTitle": "將後續訊息加入佇列",
-        "scrollToLatestOnSendTitle": "傳送時捲動到最新訊息",
-        "scrollToLatestOnSendCopy": "傳送訊息時跟隨回覆，即使你已向上捲動。",
-        "scrollToLatestOnSendSearchPosition": "位置",
         "markNewMessagesTitle": "標記新訊息",
         "markNewMessagesCopy": "返回時標記新訊息的起點。若你原本停在最新訊息，則捲動至標記處。",
         "markNewMessagesSearchUnread": "未讀",

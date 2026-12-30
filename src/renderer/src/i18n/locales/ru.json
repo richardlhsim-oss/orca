@@ -27115,9 +27115,6 @@
       },
       "nativeChat": {
         "followUpBehaviorTitle": "Ставить следующие сообщения в очередь",
-        "scrollToLatestOnSendTitle": "Прокручивать к последнему сообщению при отправке",
-        "scrollToLatestOnSendCopy": "Следовать за ответом после отправки сообщения, даже если вы прокрутили вверх.",
-        "scrollToLatestOnSendSearchPosition": "позиция",
         "markNewMessagesTitle": "Отмечать новые сообщения",
         "markNewMessagesCopy": "Отмечать начало новых сообщений при возвращении. Если вы были у последнего сообщения, прокручивать к отметке.",
         "markNewMessagesSearchUnread": "непрочитанные",

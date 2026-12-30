@@ -26161,9 +26161,6 @@
       },
       "nativeChat": {
         "followUpBehaviorTitle": "Takip mesajlarını sıraya al",
-        "scrollToLatestOnSendTitle": "Gönderirken en son mesaja kaydır",
-        "scrollToLatestOnSendCopy": "Yukarı kaydırmış olsanız bile mesaj gönderdiğinizde yanıtı takip edin.",
-        "scrollToLatestOnSendSearchPosition": "konum",
         "markNewMessagesTitle": "Yeni mesajları işaretle",
         "markNewMessagesCopy": "Döndüğünüzde yeni mesajların başlangıcını işaretleyin. En son mesajdaysanız işarete kaydırın.",
         "markNewMessagesSearchUnread": "okunmamış",

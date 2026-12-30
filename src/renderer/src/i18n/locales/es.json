@@ -25228,9 +25228,6 @@
     "settings": {
       "nativeChat": {
         "followUpBehaviorTitle": "Poner mensajes de seguimiento en cola",
-        "scrollToLatestOnSendTitle": "Desplazar a lo último al enviar",
-        "scrollToLatestOnSendCopy": "Sigue la respuesta al enviar un mensaje, incluso si te has desplazado hacia arriba.",
-        "scrollToLatestOnSendSearchPosition": "posición",
         "markNewMessagesTitle": "Marcar mensajes nuevos",
         "markNewMessagesCopy": "Marca dónde empiezan los mensajes nuevos al volver. Si estabas en el último mensaje, se desplaza hasta la marca.",
         "markNewMessagesSearchUnread": "no leído",
