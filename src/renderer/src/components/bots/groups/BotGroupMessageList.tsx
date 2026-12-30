@@ -17,6 +17,7 @@ import {
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import type { BotGroup } from '../../../../../shared/bots/groups/bot-group'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
+import { useGroupReturn } from '@/my-orca/stay-put/use-group-return'
 import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
 import { MessageRow } from '../../native-chat/messages/rows/NativeChatMessageRow'
 import { measureNativeChatRowElement } from '../../native-chat/viewport/virtualization/use-native-chat-kept-row-sizes'
@@ -126,7 +127,7 @@ export function BotGroupMessageList({
     [messages]
   )
   const rangeExtractor = useBotGroupMessageRange(messages, scrollRef, isVisible, findActive)
-  const restoredAnchorKeyRef = useRef<string | null>(null)
+  const returnedToRef = useGroupReturn()
   const scrollToFn = useMemo(
     () => createLiveScrollToFn(programmaticScrollMarks),
     [programmaticScrollMarks]
@@ -149,17 +150,13 @@ export function BotGroupMessageList({
       scrollToFn
     },
     (item, _delta, instance) => {
-      // Do not shift scrollTop when the restored anchor row first measures above the fold.
-      if (
-        restoredAnchorKeyRef.current !== null &&
-        String(item.key) === restoredAnchorKeyRef.current
-      ) {
-        restoredAnchorKeyRef.current = null
-        return false
-      }
       // The follow policy pins the end; a correction from the virtualizer's older offset would undo that.
       if (isFollowingEnd()) {
         return false
+      }
+      const returnedTo = messages.findIndex((message) => rowKey(message) === returnedToRef.current)
+      if (returnedTo !== -1) {
+        return item.index < returnedTo
       }
       const firstMeasure = !instance.itemSizeCache.has(item.key)
       return firstMeasure
@@ -248,7 +245,7 @@ export function BotGroupMessageList({
       return
     }
     leaveEnd()
-    restoredAnchorKeyRef.current = saved.row
+    returnedToRef.current = saved.row
     const target = Math.max(0, offset[0] + saved.offsetInRow)
     element.scrollTop = target
     programmaticScrollMarks.mark(element.scrollTop)
@@ -260,6 +257,7 @@ export function BotGroupMessageList({
     messages,
     programmaticScrollMarks,
     readingAnchorMemory.saved,
+    returnedToRef,
     scrollMargin,
     scrollRef,
     virtualizer
