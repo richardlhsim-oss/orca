@@ -54,6 +54,8 @@ type HeldAlign = (
   | { offset: number }
 ) & {
   arrived: boolean
+  /** The view scrolled away after arriving. */
+  isLeft?: boolean
 }
 
 export function useNativeChatViewportAlign({
@@ -139,12 +141,13 @@ export function useNativeChatViewportAlign({
       return
     }
     held.index = itemKeys.indexOf(String(held.key))
-    if (held.index === -1 || !isOnTarget(held, container)) {
+    // Not by the offset: rows added above were measured in this commit, and moved the target only.
+    if (held.index === -1 || held.isLeft) {
       releaseIndexTarget()
       return
     }
     virtualizer.scrollToIndex(held.index, { align: held.edge, behavior: 'auto' })
-  }, [isOnTarget, isVisible, itemKeys, releaseIndexTarget, scrollRef, virtualizer])
+  }, [isVisible, itemKeys, releaseIndexTarget, scrollRef, virtualizer])
 
   const alignToViewportTop = useCallback(
     (element: HTMLElement, edge: NativeChatAlignEdge = 'start', inset = 0) => {
@@ -201,14 +204,16 @@ export function useNativeChatViewportAlign({
   const isAlignPending = useCallback(() => {
     const pending = alignRef.current
     const container = scrollRef.current
-    if (pending === null || pending.arrived || !container) {
+    if (pending === null || !container) {
       return false
     }
-    if (isOnTarget(pending, container)) {
-      pending.arrived = true
+    const isThere = isOnTarget(pending, container)
+    if (pending.arrived) {
+      pending.isLeft = !isThere
       return false
     }
-    return true
+    pending.arrived = isThere
+    return !isThere
   }, [isOnTarget, scrollRef])
 
   const endAlign = useCallback(() => {
