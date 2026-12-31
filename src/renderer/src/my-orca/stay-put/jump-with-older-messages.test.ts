@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react'
 import type { Virtualizer } from '@tanstack/react-virtual'
 import { expect, it, vi } from 'vitest'
 import { useNativeChatViewportAlign } from '@/components/native-chat/viewport/virtualization/use-native-chat-viewport-align'
+import { createProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 
 /** A chat whose rows are 100 px, with a jump that landed on the row "c". */
 function landed() {
@@ -17,21 +18,21 @@ function landed() {
     container.scrollTop = index * 100 + extra
   })
   const scrollToOffset = vi.fn()
-  const virtualizer = {
+  const list = {
     scrollElement: container,
     options: { scrollPaddingStart: 0, getItemKey: (index: number) => keys[index] },
     getOffsetForIndex: (index: number) => [index * 100 + extra, 'start'],
     scrollToIndex,
     scrollToOffset
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the parts a jump uses.
-  } as unknown as Virtualizer<HTMLDivElement, Element>
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the parts a jump uses.
+  const virtualizer = list as unknown as Virtualizer<HTMLDivElement, Element>
   const scrollRef = { current: container }
   const shared = {
     scrollRef,
     virtualizer,
     finishReaderTakeover: () => {},
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a jump by row marks nothing.
-    programmaticScrollMarks: { mark: () => {} } as never,
+    programmaticScrollMarks: createProgrammaticScrollMarks(),
     holdJumpDrawnAbove: () => {},
     isVisible: true
   }
