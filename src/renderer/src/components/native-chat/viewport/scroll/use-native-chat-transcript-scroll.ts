@@ -12,7 +12,6 @@ import {
   isNearBottom,
   NATIVE_CHAT_FOLLOW_REARM_PX,
   nextFollowingEnd,
-  readerGestureDirection,
   shouldShowJumpToLatest,
   type ReaderGesture,
   type ScrollGeometry
@@ -262,14 +261,16 @@ export function useNativeChatTranscriptScroll({
       const wasFollowing = followingRef.current
       // Only the owner's own hand reaching the bottom starts following.
       const settling = isAlignPending() || (!wasFollowing && !hand.isMoving())
-      followingRef.current = nextFollowingEnd({
-        following: wasFollowing,
-        programmatic,
-        geometry,
-        previous,
-        previousDistanceFromEnd: previousDistanceFromEndRef.current,
-        settling
-      })
+      followingRef.current =
+        (!settling && !wasFollowing && !programmatic && hand.arrives(geometry.scrollTop)) ||
+        nextFollowingEnd({
+          following: wasFollowing,
+          programmatic,
+          geometry,
+          previous,
+          previousDistanceFromEnd: previousDistanceFromEndRef.current,
+          settling
+        })
       if (wasFollowing !== followingRef.current) {
         opening.done()
         stops.begin()
@@ -334,15 +335,13 @@ export function useNativeChatTranscriptScroll({
       if (!gesture) {
         return
       }
-      hand.note(gesture)
       const element = scrollRef.current
+      hand.note(
+        gesture,
+        element && !followingRef.current ? element.scrollHeight - element.clientHeight : undefined
+      )
       // Scrolling down with nothing left below fires no scroll event.
-      if (
-        !followingRef.current &&
-        readerGestureDirection(gesture) === 1 &&
-        hasMeasurableViewport(element) &&
-        isNearBottom(geometryOf(element), NATIVE_CHAT_FOLLOW_REARM_PX)
-      ) {
+      if (hasMeasurableViewport(element) && hand.arrives(element.scrollTop)) {
         opening.done()
         followingRef.current = true
         stops.begin()

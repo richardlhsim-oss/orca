@@ -88,7 +88,8 @@ function openChat(startsAtUnread: number[] = []) {
     })
   return {
     top: () => page.top,
-    wheelTo: (offset: number) => {
+    /** `growsBy`: the reply gets longer before the browser reports the scroll. */
+    wheelTo: (offset: number, growsBy = 0) => {
       const deltaY = offset - page.top
       act(() => {
         if (deltaY < 0) {
@@ -96,6 +97,7 @@ function openChat(startsAtUnread: number[] = []) {
         }
         scroll?.recordReaderScroll({ kind: 'wheel', deltaY, zoom: false })
         scroller.scrollTop = offset
+        page.height += growsBy
       })
       scrolled()
     },
@@ -171,6 +173,21 @@ describe('sending a message', () => {
     expect(chat.top()).toBe(3080)
     chat.grow(2000)
     expect(chat.top()).toBe(3080)
+  })
+
+  it('follows when the reply grew just as the owner reached the bottom', () => {
+    const chat = openChat([3500])
+    chat.wheelTo(1000)
+    chat.send()
+    chat.wheelTo(2390, 24)
+    chat.grow(24)
+    expect(chat.top()).toBe(2390)
+    chat.wheelTo(2448, 24)
+    expect(chat.top()).toBe(2472)
+    chat.grow(2000)
+    expect(chat.top()).toBe(3500)
+    chat.grow(2000)
+    expect(chat.top()).toBe(3500)
   })
 
   it('stops at that start even when the list slipped past it by itself', () => {

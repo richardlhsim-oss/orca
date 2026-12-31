@@ -5,12 +5,16 @@ import {
 
 /** Smooth scrolling keeps moving for a moment after the last wheel tick or key. */
 const STILL_MOVING_MS = 700
+const ROUNDING_PX = 4
 
 export type ReaderHand = {
-  note: (gesture: ReaderGesture) => void
+  /** `end`: the lowest offset there is now, for an owner who is not at it yet. */
+  note: (gesture: ReaderGesture, end?: number) => void
   letGo: () => void
   rest: () => void
   isMoving: () => boolean
+  /** True once when the owner scrolled down to that end, even if a reply has moved it since. */
+  arrives: (scrollTop: number) => boolean
 }
 
 /** Whether the owner is moving the view now. A layout change also fires scroll events, and those
@@ -18,8 +22,11 @@ export type ReaderHand = {
 export function createReaderHand(now: () => number = () => performance.now()): ReaderHand {
   let movedAt = Number.NEGATIVE_INFINITY
   let holdsScrollbar = false
+  let end = Number.POSITIVE_INFINITY
+  const isMoving = (): boolean => holdsScrollbar || now() - movedAt < STILL_MOVING_MS
   return {
-    note: (gesture) => {
+    note: (gesture, lowest = Number.POSITIVE_INFINITY) => {
+      end = readerGestureDirection(gesture) === 1 ? lowest : Number.POSITIVE_INFINITY
       if (gesture.kind === 'scrollbar-press') {
         holdsScrollbar = true
       }
@@ -38,8 +45,16 @@ export function createReaderHand(now: () => number = () => performance.now()): R
       }
     },
     rest: () => {
+      end = Number.POSITIVE_INFINITY
       movedAt = Number.NEGATIVE_INFINITY
     },
-    isMoving: () => holdsScrollbar || now() - movedAt < STILL_MOVING_MS
+    isMoving,
+    arrives: (scrollTop) => {
+      if (!isMoving() || scrollTop < end - ROUNDING_PX) {
+        return false
+      }
+      end = Number.POSITIVE_INFINITY
+      return true
+    }
   }
 }
