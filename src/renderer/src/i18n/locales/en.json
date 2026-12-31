@@ -37175,6 +37175,10 @@
       "expandAll": "Expand all",
       "otherRequests": "Other requests waiting for you: {{value0}}"
     },
+    "railDays": {
+      "label": "Days in this chat",
+      "all": "Show all days"
+    },
     "tabList": {
       "unread": "Unread",
       "title": "Open tabs"

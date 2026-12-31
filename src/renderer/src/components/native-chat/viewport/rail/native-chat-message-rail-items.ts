@@ -41,7 +41,12 @@ export type NativeChatRailItem = {
 }
 
 /** A user message older than the loaded window, oldest first. */
-export type NativeChatRailOutlineEntry = NativeChatRailItem & { slotIndex: null }
+export type NativeChatRailOutlineEntry = NativeChatRailItem & {
+  slotIndex: null
+  sequence?: number
+  /** An agent's message, listed only because its day starts with it: it gets no mark. */
+  dayStartOnly?: true
+}
 
 /** Read turn rows before folding so hidden activity still supplies reply previews. */
 export type NativeChatRailTurnRows = {
@@ -145,7 +150,7 @@ export function mergeNativeChatRailOutline(
     return loaded
   }
   const loadedIds = new Set(loaded.map((item) => item.id))
-  const unloaded = outline.filter((entry) => !loadedIds.has(entry.id))
+  const unloaded = outline.filter((entry) => !entry.dayStartOnly && !loadedIds.has(entry.id))
   return unloaded.length === 0 ? loaded : [...unloaded, ...loaded]
 }
 

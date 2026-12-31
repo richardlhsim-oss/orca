@@ -3,6 +3,7 @@ import {
   type AgentSessionConversationOutline
 } from '#shared/agent-session/view/messages/agent-session-conversation-outline'
 import type { AgentJournalSubmission } from '#shared/agent-session/journal/agent-session-journal-types'
+import { dayStarts, type DayStart } from '#shared/my-orca/day-starts'
 import type Database from '../../../sqlite/sync-database'
 import { boundJournalConversationOutline } from './journal-outline-budget'
 import type { JournalOutlineSource } from './journal-domain-outline-source'
@@ -42,7 +43,7 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
       const { cacheVersion, ...outline } = scope.decode<
         AgentSessionConversationOutline & { cacheVersion?: number }
       >(stored.outline_json)
-      if (cacheVersion === OUTLINE_CACHE_VERSION) {
+      if (cacheVersion === OUTLINE_CACHE_VERSION && outline.dayStarts) {
         return { outline }
       }
     } catch {
@@ -66,6 +67,7 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
     INDEXED BY journal_submission_ordinal WHERE session_id=? AND epoch=? AND current=1 ORDER BY ordinal`)
     .all(...prefix)
     .map((row) => scope.decode<AgentJournalSubmission>(row.outline_json))
+  let days: DayStart[] = []
   const entries = projectAgentSessionConversationOutline(
     sources.map((source) => source.item),
     submissions,
@@ -86,14 +88,19 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
           const message = byId.get(item.itemId)?.message
           return message ? [message] : []
         }),
-      userPreview: (message) => byId.get(message.id)!.preview!
+      userPreview: (message) => byId.get(message.id)!.preview!,
+      onTranscript: (transcript, turnKeys, withdrawn) => {
+        const sequences = new Map(sources.map(({ item }) => [item.itemId, item.sequence]))
+        days = dayStarts(transcript, turnKeys, sequences, withdrawn)
+      }
     }
   )
-  const outline = boundJournalConversationOutline(
+  const bounded = boundJournalConversationOutline(
     { sessionId: scope.sessionId, cursor: journalDomainContextHead(db, scope) },
     entries,
-    budgetBytes
+    budgetBytes - Buffer.byteLength(JSON.stringify(days), 'utf8')
   )
+  const outline = { ...bounded, dayStarts: days }
   return {
     outline,
     cache: {

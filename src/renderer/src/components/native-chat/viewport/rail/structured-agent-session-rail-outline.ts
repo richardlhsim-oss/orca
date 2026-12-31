@@ -2,6 +2,7 @@
 
 import type { AgentSessionConversationOutline } from '../../../../../../shared/agent-session/view/messages/agent-session-conversation-outline'
 import type { NativeChatRailOutlineEntry } from './native-chat-message-rail-items'
+import { outlineWithDayStarts } from '@/my-orca/rail-days/outline-day-starts'
 
 export type StructuredRailOutlineWindow = {
   epoch: string | null
@@ -55,8 +56,9 @@ export function selectStructuredRailOutline(
   }
   const listed = (entry: { sequence: number }) =>
     entry.sequence > contextFloor && entry.sequence < oldestLoadedSequence
+  const entries = outlineWithDayStarts(outline)
   let count = 0
-  for (const entry of outline.entries) {
+  for (const entry of entries) {
     if (listed(entry)) {
       count += 1
     }
@@ -67,14 +69,16 @@ export function selectStructuredRailOutline(
       ? cached.view
       : {
           kind: 'fresh',
-          entries: outline.entries.filter(listed).map((entry) => ({
+          entries: entries.filter(listed).map((entry) => ({
             id: entry.itemId,
             slotIndex: null,
             text: entry.preview,
             hasImages: entry.imageCount > 0,
             timestamp: entry.timestamp ?? null,
             reply: entry.reply,
-            turnKey: entry.turnKey
+            turnKey: entry.turnKey,
+            sequence: entry.sequence,
+            ...(entry.dayStartOnly ? { dayStartOnly: true } : {})
           }))
         }
   views.set(outline, { edge: oldestLoadedSequence, floor: contextFloor, count, view })

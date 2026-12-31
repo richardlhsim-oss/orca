@@ -13,6 +13,8 @@ import { railWheelHeight, railWheelY } from './native-chat-rail-wheel'
 import { NativeChatRailPreview, railSearchCenter } from './NativeChatRailPreview'
 import { railKeyStep, useNativeChatRailInput } from './use-native-chat-rail-input'
 import type { NativeChatMessageRailState } from './use-native-chat-message-rail'
+import { marksOfDays, type ChatDay } from '@/my-orca/rail-days/chat-days'
+import { RailDays } from '@/my-orca/rail-days/RailDays'
 import { useNativeChatTranscriptInteractive } from '../../conversation/projection/NativeChatContextClearFade'
 
 type Preview = {
@@ -28,12 +30,16 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
   rail,
   onSelect,
   pendingId = null,
-  listEnabled = true
+  listEnabled = true,
+  days,
+  onSelectDay
 }: {
   rail: NativeChatMessageRailState
   onSelect: (item: NativeChatRailItem) => void
   pendingId?: string | null
   listEnabled?: boolean
+  days: readonly ChatDay[]
+  onSelectDay: (day: ChatDay, settled: () => void) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
   useUiLanguageRevision()
@@ -76,10 +82,12 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
     () =>
       selectNativeChatRailTicks({
         items: results,
-        keepIds: openerId ? [resultId, openerId] : [rail.activeId, focusId, pendingId],
+        keepIds: openerId
+          ? [resultId, openerId]
+          : [rail.activeId, focusId, pendingId, ...marksOfDays(days, rail.maxTicks)],
         maxTicks: rail.maxTicks
       }),
-    [results, rail.activeId, openerId, resultId, focusId, pendingId, rail.maxTicks]
+    [results, rail.activeId, openerId, resultId, focusId, pendingId, rail.maxTicks, days]
   )
   const index = target && positions.get(target.id)
   const slots: readonly (NativeChatRailItem | undefined)[] =
@@ -374,6 +382,9 @@ export const NativeChatMessageRail = memo(function NativeChatMessageRail({
           travel={target?.travel ?? 0}
         />
       </div>
+      {expanded ? null : (
+        <RailDays days={days} ticks={ticks} positions={positions} onSelect={onSelectDay} />
+      )}
       {enabled && previewIndex != null && (
         <NativeChatRailPreview
           items={results}

@@ -5,6 +5,7 @@ import { NativeChatTranscriptViewport } from './NativeChatTranscriptViewport'
 import { useNativeChatToolRunScroll as useToolRunScroll } from './viewport/scroll/native-chat-transcript-scroll-context'
 import { NativeChatTranscriptColumn } from './NativeChatTranscriptColumn'
 import { NativeChatNewRowsAnnouncement } from './viewport/new-rows/NativeChatNewRowsMarker'
+import { useRailDays } from '@/my-orca/rail-days/use-rail-days'
 import { useTranscriptUnread } from '@/my-orca/unread/use-transcript-unread'
 import { UnreadJumpButton } from '@/my-orca/unread/UnreadJumpButton'
 import { useUnreadJump } from '@/my-orca/unread/use-unread-jump'
@@ -367,6 +368,12 @@ export function NativeChatMessageList({
   const { stay } = transcriptScroll
   const { onSend } = transcriptPlace
   const goToNextUnread = useUnreadJump(newRows, navigation.revealUnread)
+  const railDays = useRailDays(
+    subagentId === null ? slots : NO_SLOTS,
+    railOutline,
+    showOlderHistory,
+    navigation.revealDay
+  )
   useNativeChatMessageListHandle(ref, {
     readerAtEnd: transcriptScroll.isFollowingEnd,
     navigation,
@@ -437,6 +444,8 @@ export function NativeChatMessageList({
                   onSelect={navigation.selectRailItem}
                   pendingId={navigation.pendingRailId}
                   listEnabled={isVisible}
+                  days={railDays.days}
+                  onSelectDay={railDays.goToDay}
                 />
                 <NativeChatNewRowsAnnouncement marked={newRows.marker !== undefined} />
               </>

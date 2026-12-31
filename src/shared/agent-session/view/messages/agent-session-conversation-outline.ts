@@ -20,6 +20,7 @@ import { agentJournalSubmissionKey } from '../../journal/agent-session-journal-i
 import { dispatchWasWithdrawn } from '../../requests/structured-agent-session-dispatch-rejection'
 import { projectStructuredAgentSessionMessages } from '../structured-agent-session-message-projection'
 import { projectNativeChatTranscriptMessages } from '../../../native-chat/transcript/native-chat-transcript-projection'
+import type { DayStart } from '../../../my-orca/day-starts'
 import { nativeChatTurnMembership } from '../../../native-chat/transcript/turns/native-chat-turn-membership'
 
 /** Cap previews on the host because the rail hides prose beyond two lines. */
@@ -50,6 +51,8 @@ export type AgentSessionConversationOutline = {
   entries: AgentSessionConversationOutlineEntry[]
   /** Oldest entries left out because the whole list could not fit one reply. */
   omittedEntries: number
+  /** Each day's first message by the host's days, whoever wrote it; absent on older hosts. */
+  dayStarts?: DayStart[]
 }
 
 /** The rail's one rule for loaded and older rows: only what a person wrote, never an agent's mail,
@@ -191,6 +194,11 @@ export function projectAgentSessionConversationOutline(
   facts?: {
     projectItems: (items: readonly AgentJournalRenderItem[]) => NativeChatMessage[]
     userPreview: (message: NativeChatMessage) => NativeChatUserMessagePreview
+    onTranscript?: (
+      transcript: readonly NativeChatMessage[],
+      turnKeys: readonly (string | undefined)[],
+      withdrawn: ReadonlySet<string>
+    ) => void
   }
 ): AgentSessionConversationOutlineEntry[] {
   const sequences = new Map<string, number>()
@@ -213,6 +221,7 @@ export function projectAgentSessionConversationOutline(
     )
   )
   const { turnKeys } = nativeChatTurnMembership(transcript, { items, submissions })
+  facts?.onTranscript?.(transcript, turnKeys, stopped)
   const replies = readReplies(transcript, turnKeys)
   for (const [index, message] of transcript.entries()) {
     const sequence = sequences.get(message.id)

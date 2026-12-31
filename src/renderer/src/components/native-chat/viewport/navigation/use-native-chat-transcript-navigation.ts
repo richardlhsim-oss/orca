@@ -302,6 +302,18 @@ export function useNativeChatNavigation({
     },
     [beginNavigation, readerLeavesEnd, startHistoryJump]
   )
+  /** Goes to a day's first message as it stands, its turn's steps still folded away. */
+  const revealDay = useCallback(
+    (id: string, sequence: number | undefined, settled: (result: HistoryJumpResult) => void) => {
+      beginNavigation()
+      readerLeavesEnd()
+      if (nativeChatSlotIndexOf(slots, id) < 0) {
+        returnToLive?.()
+      }
+      startHistoryJump({ kind: 'item', id, sequence, highlight: true }, settled)
+    },
+    [beginNavigation, readerLeavesEnd, returnToLive, slots, startHistoryJump]
+  )
   const jumpToLatest = useCallback(() => {
     returnToLive?.()
     beginNavigation()
@@ -332,6 +344,7 @@ export function useNativeChatNavigation({
     revealDiff,
     revealItem,
     revealUnread,
+    revealDay,
     jumpToLatest,
     returnToLive,
     pendingRailId: historyJump.pending?.kind === 'rail' ? historyJump.pending.id : null

@@ -13,6 +13,8 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { shallow } from '@/store/shallow'
 import type { NativeChatRailItem } from './native-chat-message-rail-items'
+import { storedDate } from '@/my-orca/message-marks/chat-stamp'
+import { useChatStampFormats } from '@/my-orca/message-marks/use-chat-stamp-formats'
 import { nativeChatRailItemLabel } from './native-chat-rail-item-label'
 import { NativeChatRailSearch, type RailSearch } from './NativeChatRailSearch'
 import { nativeChatRailRowDisplay, type NativeChatRailResult } from './native-chat-rail-filter'
@@ -237,6 +239,7 @@ function PreviewReel({
   const item = items[index]!
   const date = item.timestamp == null ? null : new Date(item.timestamp)
   const t = useTranslate()
+  const formats = useChatStampFormats()
   const [hovered, setHovered] = useState(false)
   const [slides, setSlides] = useState<Slide[]>(() => [{ item, index, reply, position: 0 }])
   const current = slides.at(-1)!
@@ -356,6 +359,7 @@ function PreviewReel({
                 const message = active ? item : slide.item
                 const excerpt = active ? reply : slide.reply
                 const original = search?.positions.get(message.id)
+                const sent = storedDate(message.timestamp)
                 return (
                   <span
                     key={slide.position}
@@ -367,6 +371,11 @@ function PreviewReel({
                       ref={active ? measure : undefined}
                       className="flex w-full min-w-0 flex-col gap-1 p-3"
                     >
+                      {sent ? (
+                        <span className="text-2xs text-muted-foreground tabular-nums">
+                          {formats.short(sent)}
+                        </span>
+                      ) : null}
                       <span className="line-clamp-2 text-sm leading-snug font-medium">
                         {label(message, active ? index : slide.index)}
                       </span>
