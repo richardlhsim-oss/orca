@@ -34,6 +34,7 @@ const ALLOWED_PAIRS = new Set([
   'src/renderer/src: components/native-chat <-> my-orca/rail-days',
   'src/renderer/src: components/native-chat <-> my-orca/stay-put',
   'src/renderer/src: components/native-chat <-> my-orca/unread',
+  'src/renderer/src: components/status-bar <-> my-orca/usage-caps',
   'src/renderer/src: components/tab-bar <-> my-orca/tab-list'
 ])
 

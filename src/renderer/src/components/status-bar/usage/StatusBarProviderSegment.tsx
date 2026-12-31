@@ -52,6 +52,9 @@ import {
 } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useNow } from '@/lib/window-activity/use-now'
+import { useChatStampFormats } from '@/my-orca/message-marks/use-chat-stamp-formats'
+import { capPairs } from '@/my-orca/usage-caps/cap-pace'
+import { UsageCapRows, usageCapsTitle } from '@/my-orca/usage-caps/UsageCapRows'
 
 const CALM_STALE_USAGE_MAX_AGE_MS = 30 * 60_000
 
@@ -256,13 +259,17 @@ export function ProviderSegment({
       : getTightestUsageSection(p, t, 'all')
     : null
   const showLabels = mode === 'verbose' || !compact
+  const caps = p && !template && barMode === 'verbose' ? capPairs(p) : []
+  const stamp = useChatStampFormats()
   // Why: gate only the clock, never the label, so visibility can't change width and re-trigger itself.
   const now = useResetCountdownClock(
     !p
       ? []
       : template
         ? getUsageFormatResetTimestamps(p)
-        : getStatusBarCountdownResetTimestamps(p, mode),
+        : caps.length > 0
+          ? caps.flatMap(({ long, short }) => [long?.resetsAt, short?.resetsAt])
+          : getStatusBarCountdownResetTimestamps(p, mode),
     countdownActive
   )
   const activeNow = countdownActive ? now : undefined
@@ -374,16 +381,24 @@ export function ProviderSegment({
 
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
   const compactTitle =
-    mode === 'compact' && (tightest || balanceLabel) && !measuring
-      ? [formatUsageChipTitle(p, sections[0], display, t), earlierReading, hostLabel]
+    caps.length > 0 && !measuring
+      ? [
+          usageCapsTitle(p, caps, { display, t, formatTime: stamp.full, now }),
+          earlierReading,
+          hostLabel
+        ]
           .filter(Boolean)
           .join('\n')
-      : (!measuring && earlierReading) || undefined
+      : mode === 'compact' && (tightest || balanceLabel) && !measuring
+        ? [formatUsageChipTitle(p, sections[0], display, t), earlierReading, hostLabel]
+            .filter(Boolean)
+            .join('\n')
+        : (!measuring && earlierReading) || undefined
 
   return (
     <span className={chipClass} title={compactTitle}>
       <ProviderIcon provider={provider} size={12} />
-      {!template && mode === 'verbose' && tightest && !compact ? (
+      {!template && mode === 'verbose' && tightest && !compact && caps.length === 0 ? (
         // Why plain: usage is colored only inside a provider's details card, never in the status bar.
         <UsageBar
           usedPercent={clampUsedPercent(tightest.window.usedPercent)}
@@ -394,6 +409,8 @@ export function ProviderSegment({
       ) : null}
       {template ? (
         <CustomUsageText template={template} limits={p} display={display} now={activeNow} />
+      ) : caps.length > 0 ? (
+        <UsageCapRows pairs={caps} display={display} now={now} />
       ) : showGroupedPools ? (
         <GroupedPoolUsage
           visibleBuckets={groupedBuckets}

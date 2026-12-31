@@ -96,14 +96,13 @@ export function StatusBarUsageArea({
   )
   const levelMode = (level: number) =>
     USAGE_ROW_LEVELS[level]?.tightestOnly ? 'compact' : statusBarUsageMode
+  // Detailed names no unit: its rows say on hover whether they show what is used or left.
+  const needsUnit = (p: (typeof rosterProviders)[number], level: number) =>
+    statusBarUsageMode === 'compact' && usageChipShowsPercentage(p, levelMode(level), t)
   const chipFacts: UsageChipFacts[] = rosterProviders.map((p) => ({
     provider: p.provider,
     urgent: isUsageUrgent(p),
-    percentage: [
-      usageChipShowsPercentage(p, levelMode(0), t),
-      usageChipShowsPercentage(p, levelMode(1), t),
-      usageChipShowsPercentage(p, levelMode(2), t)
-    ]
+    percentage: [needsUnit(p, 0), needsUnit(p, 1), needsUnit(p, 2)]
   }))
   const waiting = useWaitingUsageRows(rosterProviders, chipFacts, view)
   const allChips = [...chipFacts, ...waiting.map((row) => row.chip)]
@@ -118,7 +117,7 @@ export function StatusBarUsageArea({
   const shownWaiting = waiting.filter((row) => !usageLayout.collapsed.includes(row.provider))
   const hiddenWaiting = waiting.filter((row) => usageLayout.collapsed.includes(row.provider))
   const showUnitLabel =
-    shownProviders.some((p) => usageChipShowsPercentage(p, usageMode, t)) ||
+    shownProviders.some((p) => needsUnit(p, usageLayout.level)) ||
     shownWaiting.some((row) => row.chip.percentage[usageLayout.level])
   // Why: chips show errors as bare alerts, so the menu button carries their messages for keyboard users.
   const alertDescriptionId = useId()
@@ -222,7 +221,7 @@ export function StatusBarUsageArea({
                 align="start"
                 sideOffset={8}
                 // Reserve footer height so the popover and drill-in submenus stay above the status bar.
-                collisionPadding={{ top: 8, bottom: 32, left: 8, right: 8 }}
+                collisionPadding={{ top: 8, bottom: 36, left: 8, right: 8 }}
                 variant="picker"
                 className="w-[440px] max-w-[calc(100vw-1rem)]"
                 onInteractOutside={(event) => {

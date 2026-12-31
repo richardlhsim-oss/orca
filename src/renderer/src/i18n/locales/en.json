@@ -37189,6 +37189,18 @@
       "countAtLeast": "{{value0}}+ unread",
       "failed": "Could not load that message. Try again."
     },
-    "sent": "Sent"
+    "sent": "Sent",
+    "usageCaps": {
+      "spent": "Red: used up",
+      "unknown": "Grey: reset time not known",
+      "day": "day {{number}} of {{total}}",
+      "hour": "hour {{number}} of {{total}}",
+      "within": "Green: within the {{allowed}}% for {{step}}",
+      "above": "Amber: above the {{allowed}}% for {{step}}",
+      "double": "Red: more than double the {{allowed}}% for {{step}}",
+      "capResets": "{{name}}: {{usage}}, resets {{time}}",
+      "cap": "{{name}}: {{usage}}",
+      "weekly": "Weekly"
+    }
   }
 }
