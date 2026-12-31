@@ -37180,6 +37180,8 @@
       "all": "Show all days"
     },
     "tabList": {
+      "search": "Search open tabs",
+      "noMatches": "No open tab has that name",
       "unread": "Unread",
       "title": "Open tabs"
     },
