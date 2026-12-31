@@ -19,7 +19,7 @@ import {
 } from '@/components/status-bar/usage/usage-percentage-label'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { capPace, type CapPace, type CapPair } from './cap-pace'
+import { capPace, tightestCaps, type CapPace, type CapPair } from './cap-pace'
 
 const WEEK_MINUTES = 7 * 24 * 60
 
@@ -66,7 +66,7 @@ function CapRow({
   )
 }
 
-/** Each pair of caps as two small rows whose background is the progress bar. */
+/** A provider's caps as two small rows whose background is the progress bar. */
 export function UsageCapRows({
   pairs,
   display,
@@ -76,15 +76,12 @@ export function UsageCapRows({
   display: UsagePercentageDisplay
   now: number
 }): React.JSX.Element {
+  const { long, short } = tightestCaps(pairs)
   return (
-    <>
-      {pairs.map(({ group, long, short }) => (
-        <span key={group ?? ''} className="inline-flex flex-col gap-px">
-          {long ? <CapRow window={long} display={display} now={now} /> : null}
-          {short ? <CapRow window={short} display={display} now={now} /> : null}
-        </span>
-      ))}
-    </>
+    <span className="inline-flex flex-col gap-px">
+      {long ? <CapRow window={long} display={display} now={now} /> : null}
+      {short ? <CapRow window={short} display={display} now={now} /> : null}
+    </span>
   )
 }
 
@@ -156,11 +153,6 @@ export function usageCapsTitle(
         lines.push(describe(capName(window), window), paceReason(capPace(window, now), t))
       }
     }
-  }
-  if (p.fableWeekly) {
-    lines.push(
-      describe(t('auto.components.status.bar.StatusBar.a79c64f87e', 'Fable'), p.fableWeekly)
-    )
   }
   if (p.monthly) {
     lines.push(describe(capName(p.monthly), p.monthly))

@@ -91,7 +91,11 @@ export function StatusBarUsageArea({
   const now = useResetExpiryClock(readings.flatMap(usageResetTimes))
   // Why useMemo: the hooks below stop the compiler caching this, which would redraw every measuring chip.
   const rosterProviders = useMemo(
-    () => sortUsageRosterProviders(readings.map((p) => usageAfterReset(p, now))),
+    // The owner wants no Fable cap in the bar; the menu still lists it.
+    () =>
+      sortUsageRosterProviders(
+        readings.map((p) => ({ ...usageAfterReset(p, now), fableWeekly: null }))
+      ),
     [readings, now]
   )
   const levelMode = (level: number) =>

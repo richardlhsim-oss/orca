@@ -38,6 +38,20 @@ export function capPairs(p: ProviderRateLimits): CapPair[] {
   return [...pairs.values()]
 }
 
+/** One pair for a provider with several groups: for each row the group that has used the most. */
+export function tightestCaps(pairs: readonly CapPair[]): CapPair {
+  const tightest = (windows: readonly (RateLimitWindow | null)[]): RateLimitWindow | null =>
+    windows.reduce(
+      (most, window) =>
+        !most || (window && window.usedPercent > most.usedPercent) ? window : most,
+      null
+    )
+  return {
+    long: tightest(pairs.map(({ long }) => long)),
+    short: tightest(pairs.map(({ short }) => short))
+  }
+}
+
 export type CapPace = {
   tone: 'within' | 'above' | 'double' | 'spent' | 'unknown'
   /** The day or hour the window is in; null when its reset time is not known. */
