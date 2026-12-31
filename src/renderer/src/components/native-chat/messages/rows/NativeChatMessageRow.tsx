@@ -107,6 +107,8 @@ export type MessageRowProps = {
   /** In a turn: whether this row holds the response's actions (its last words, else its last images). */
   endsResponse?: boolean
   latestResponse?: boolean
+  /** When the response this row ends was finished; null when nobody stored it. */
+  endedAt?: number | null
   /** Align this message's top to the top of the scroll viewport. */
   onScrollMessageToTop: (el: HTMLElement) => void
   deliveryNotice?: NativeChatDeliveryNotice

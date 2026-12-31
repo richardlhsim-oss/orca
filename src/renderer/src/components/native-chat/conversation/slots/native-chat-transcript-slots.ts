@@ -59,6 +59,7 @@ import {
 import type { NativeChatLiveLine } from '#shared/native-chat/transcript/row-content/native-chat-live-line'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
+import { markMessages, type MessageMarks } from '@/my-orca/message-marks/slot-marks'
 
 export type NativeChatTranscriptSlot = NativeChatMessageSlot | NativeChatSubagentHeadSlot
 
@@ -131,7 +132,8 @@ export type NativeChatMessageSlot = {
   itemNotes?: readonly NativeChatMessage[]
   /** Opens on an activity row right below the slot before's: drawn 4 px below it, not a row gap below. */
   followsActivity?: boolean
-} & BotChatSlotFields
+} & BotChatSlotFields &
+  MessageMarks
 
 const NO_SUBAGENT_HEADS: readonly NativeChatSubagentHead[] = []
 
@@ -386,6 +388,7 @@ export function buildNativeChatTranscript(
   }
   markNativeChatActivityJoins(drawn, typography)
   markNativeChatTurnBarJoins(drawn, typography)
+  markMessages(drawn, typography)
   return {
     slots: drawn,
     quietTurnKeys: leaving.turns.size ? new Set([...quiet.turns, ...leaving.turns]) : quiet.turns,

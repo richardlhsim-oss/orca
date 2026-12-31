@@ -32,6 +32,10 @@ export function useNativeChatTurnStatus({
 } {
   const activeTurnKey = liveTurnKey ?? NATIVE_CHAT_UNANCHORED_TURN_KEY
   const [timingByTurn, setTimingByTurn] = useState<NativeChatTurnTimingByTurn>({})
+  // A turn already running when the chat opened, whose start nobody stored.
+  const [foundRunning] = useState(() =>
+    isWorking && workingStartedAt == null ? activeTurnKey : undefined
+  )
   const validTurnKeys = useMemo(
     () => new Set(turnKeys.filter((turnKey) => turnKey !== undefined)),
     [turnKeys]
@@ -50,15 +54,32 @@ export function useNativeChatTurnStatus({
   }, [activeTurnKey, isWorking, validTurnKeys, workingStartedAt])
 
   // Stable identity keeps status-only renders from rebuilding transcript slots.
-  return useMemo(
-    () =>
-      selectNativeChatTurnStatuses(timingByTurn, {
-        activeTurnKey,
-        isWorking,
-        workingStartedAt,
-        thinking,
-        settledByTurn: settledTurns ?? undefined
-      }),
-    [timingByTurn, activeTurnKey, isWorking, workingStartedAt, thinking, settledTurns]
-  )
+  return useMemo(() => {
+    const statuses = selectNativeChatTurnStatuses(timingByTurn, {
+      activeTurnKey,
+      isWorking,
+      workingStartedAt,
+      thinking,
+      settledByTurn: settledTurns ?? undefined
+    })
+    if (foundRunning === undefined || workingStartedAt != null || settledTurns?.has(foundRunning)) {
+      return statuses
+    }
+    const { active, completedByTurn } = statuses
+    const found = completedByTurn[foundRunning]
+    return {
+      active: active && activeTurnKey === foundRunning ? { ...active, startUnknown: true } : active,
+      completedByTurn: found
+        ? { ...completedByTurn, [foundRunning]: { ...found, startUnknown: true } }
+        : completedByTurn
+    }
+  }, [
+    timingByTurn,
+    activeTurnKey,
+    isWorking,
+    workingStartedAt,
+    thinking,
+    settledTurns,
+    foundRunning
+  ])
 }

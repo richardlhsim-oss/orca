@@ -152,15 +152,15 @@ export function NativeChatAssistantMessageRow({
         <NativeChatAgentControls
           markdown={quiet.quiet ? nativeChatNothingToReportLabel(t) : words}
           messageId={message.role === 'assistant' ? message.id : undefined}
-          timestamp={message.timestamp}
+          timestamp={props.endedAt === undefined ? message.timestamp : props.endedAt}
           onScrollToTop={() => {
             if (rowRef.current) {
               props.onScrollMessageToTop(rowRef.current)
             }
           }}
           action={fork ? <NativeChatForkAction itemId={message.id} fork={fork} /> : null}
-          className={cn(
-            'mt-3.5 w-fit select-none',
+          className="mt-3.5 w-fit select-none"
+          actionsClassName={cn(
             !latestResponse &&
               fork?.pendingItemId !== message.id &&
               'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'

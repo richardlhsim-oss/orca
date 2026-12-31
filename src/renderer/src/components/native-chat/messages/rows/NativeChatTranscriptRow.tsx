@@ -33,6 +33,7 @@ import { NativeChatNewRowsMarker } from '../../viewport/new-rows/NativeChatNewRo
 import type { NativeChatNewRowsMarkerState } from '../../viewport/new-rows/native-chat-new-rows-marker'
 import { NativeChatBotUpdateFold } from './NativeChatBotUpdateFold'
 import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYouCard'
+import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 
 /** Memoize shared context so unchanged rows keep their props during transcript updates. */
 export type NativeChatTranscriptRowContext = {
@@ -170,6 +171,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
         ) : undefined
       }
       startedAt={status.startedAt}
+      startUnknown={status.startUnknown}
       workedSeconds={status.workedSeconds}
       verdict={status.verdict}
       joinsBelow={joinsBelow}
@@ -211,6 +213,12 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       {newRowsMarker?.place === 'above-row' ? marker : null}
       {/* A turn with no user bubble carries its bar above its first row. */}
       {slot.statusAbove ? statusRow : null}
+      {slot.startedAtStamp === undefined ? null : (
+        <NativeChatMessageTimestamp
+          timestamp={slot.startedAtStamp}
+          className="-mb-2 h-4 self-start"
+        />
+      )}
       {!slot.drawsMessage ? null : updates ? (
         <NativeChatBotUpdateFold
           updates={updates}
@@ -267,6 +275,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
           quietTurnFound={slot.quietTurnFound}
           endsResponse={slot.endsResponse}
           latestResponse={slot.latestResponse === true}
+          endedAt={slot.endedAt}
           onScrollMessageToTop={context.onScrollMessageToTop}
           deliveryNotice={deliveryNotice}
           onOpenSubagent={context.onOpenSubagent}

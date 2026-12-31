@@ -18,6 +18,7 @@ import { NativeChatReplyAction } from '../actions/NativeChatReplyAction'
 import { NativeChatReplyQuoteChip } from '../../composer/reply/NativeChatReplyQuoteChip'
 import { nativeChatReplyQuoteOf } from '@/store/native-chat/replies/native-chat-reply-quote'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
+import { isLongMessage } from '@/my-orca/message-marks/slot-marks'
 import { useFoldedIntoBotRequest } from '../../bot-request-folded-mail'
 import { NATIVE_CHAT_ROW_LANDING_RING } from './native-chat-row-landing-ring'
 import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-chat-find-query'
@@ -41,7 +42,7 @@ import type { deriveNativeChatRowContent } from '../../../../../../shared/native
 const USER_META_REVEAL =
   'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'
 
-/** Copy, time and rewind reveal on hover; a send still in flight keeps no rewind. Image-only prompts offer no text copy. */
+/** Copy and rewind reveal on hover, and a long message repeats its time; a send still in flight keeps no rewind. Image-only prompts offer no text copy. */
 function UserMessageMeta({
   markdown,
   messageId,
@@ -58,16 +59,18 @@ function UserMessageMeta({
 }): React.JSX.Element {
   return (
     <div
-      // Hover-only, so find skips it.
+      // Row chrome, so find skips it.
       data-native-chat-find-skip
-      className={cn('mt-0.5 flex h-6 select-none items-center gap-1', USER_META_REVEAL)}
+      className="mt-0.5 flex h-6 select-none items-center gap-1"
     >
-      {markdown ? <NativeChatCopyButton text={markdown} /> : null}
-      {markdown && replyable ? (
-        <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
-      ) : null}
-      <NativeChatMessageTimestamp timestamp={timestamp} focusable />
-      {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
+      <div className={cn('flex items-center gap-1', USER_META_REVEAL)}>
+        {markdown ? <NativeChatCopyButton text={markdown} /> : null}
+        {markdown && replyable ? (
+          <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
+        ) : null}
+        {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
+      </div>
+      {isLongMessage(markdown) ? <NativeChatMessageTimestamp timestamp={timestamp} /> : null}
     </div>
   )
 }
@@ -215,39 +218,42 @@ export function NativeChatUserMessageRow({
           onRefolded={onRefolded}
         />
       ) : (
-        <NativeChatUserBubble className="select-text">
-          {temporary ? (
-            <PendingUserBubbleContent
-              messageId={message.id}
-              prose={prose}
-              markdown={markdown}
-              shownMarkdown={shownMarkdown}
-              drawn={drawn}
-              replyQuote={replyQuote}
-              structuredAttachments={structuredAttachments}
-              runtimeContext={runtimeContext}
-              pendingStagedScope={pendingStagedScope}
-              onRefolded={onRefolded}
-            />
-          ) : markdown ? (
-            <NativeChatUserMessageBody
-              messageId={message.id}
-              markdown={shownMarkdown}
-              drawnMarkdown={drawn}
-              structuredAttachments={structuredAttachments}
-              runtimeContext={runtimeContext}
-              onRefolded={onRefolded}
-              prose={prose}
-              replyQuote={replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
-            />
-          ) : (
-            <NativeChatImageAttachments
-              blocks={prose}
-              runtimeContext={runtimeContext}
-              enablePreview={runtimeContext !== undefined}
-            />
-          )}
-        </NativeChatUserBubble>
+        <>
+          <NativeChatMessageTimestamp timestamp={message.timestamp} className="h-4" />
+          <NativeChatUserBubble className="select-text">
+            {temporary ? (
+              <PendingUserBubbleContent
+                messageId={message.id}
+                prose={prose}
+                markdown={markdown}
+                shownMarkdown={shownMarkdown}
+                drawn={drawn}
+                replyQuote={replyQuote}
+                structuredAttachments={structuredAttachments}
+                runtimeContext={runtimeContext}
+                pendingStagedScope={pendingStagedScope}
+                onRefolded={onRefolded}
+              />
+            ) : markdown ? (
+              <NativeChatUserMessageBody
+                messageId={message.id}
+                markdown={shownMarkdown}
+                drawnMarkdown={drawn}
+                structuredAttachments={structuredAttachments}
+                runtimeContext={runtimeContext}
+                onRefolded={onRefolded}
+                prose={prose}
+                replyQuote={replyQuote ? <NativeChatReplyQuoteChip quote={replyQuote} /> : null}
+              />
+            ) : (
+              <NativeChatImageAttachments
+                blocks={prose}
+                runtimeContext={runtimeContext}
+                enablePreview={runtimeContext !== undefined}
+              />
+            )}
+          </NativeChatUserBubble>
+        </>
       )}
       {message.sentAs === 'goal' ? (
         <div className="flex items-center gap-1 text-xs text-chat-foreground-faint">

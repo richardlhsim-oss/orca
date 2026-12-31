@@ -142,6 +142,8 @@ export type NativeChatTurnTiming = {
 
 export type NativeChatTurnStatus = {
   startedAt: number | null
+  /** `startedAt` is only when this window found the turn running. */
+  startUnknown?: true
   thinking: boolean
   workedSeconds: number | null
   /** How a settled turn ended, when the host recorded it. */

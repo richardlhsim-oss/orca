@@ -302,6 +302,7 @@ export function NativeChatAgentMessageRow({
               {action}
             </span>
           ) : null}
+          <NativeChatMessageTimestamp timestamp={timestamp} className={content} />
           {expandable ? (
             <NativeChatTimelineRightSlot
               kind="chevron"
@@ -319,7 +320,6 @@ export function NativeChatAgentMessageRow({
           findActive={findActive}
           rows={detailsAreRows}
         >
-          {timestamp !== null ? <NativeChatMessageTimestamp timestamp={timestamp} /> : null}
           {details}
         </NativeChatEventDetails>
       ) : null}

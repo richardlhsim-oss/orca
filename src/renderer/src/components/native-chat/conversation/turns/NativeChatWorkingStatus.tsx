@@ -12,6 +12,7 @@ import {
 import type { AgentTurnOutcome } from '../../../../../../shared/agent-status/lifecycle/agent-turn-outcome'
 import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 import { NativeChatTimelineRightSlot } from '../../messages/events/native-chat-timeline-row'
+import { NativeChatMessageTimestamp } from '../../messages/rows/NativeChatMessageTimestamp'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
 function turnStatusLabel(
@@ -50,6 +51,7 @@ export function NativeChatWorkingStatus({
   bot,
   pendingLabel,
   startedAt,
+  startUnknown = false,
   workedSeconds,
   verdict,
   expanded = false,
@@ -61,6 +63,8 @@ export function NativeChatWorkingStatus({
   /** Drawn in place of the clock. */
   pendingLabel?: ReactNode
   startedAt: number | null
+  /** The clock counts from `startedAt`, but the turn began earlier. */
+  startUnknown?: boolean
   workedSeconds?: number | null
   verdict?: AgentTurnOutcome
   expanded?: boolean
@@ -115,6 +119,9 @@ export function NativeChatWorkingStatus({
         className="ms-0 size-3.5 text-current group-hover/timeline-row:text-current"
       />
     ) : null
+  const started = (
+    <NativeChatMessageTimestamp timestamp={startUnknown ? null : startedAt} className="ms-2" />
+  )
   const active = workedSeconds == null && !pendingLabel
   const content = bot?.showName ? (
     <>
@@ -127,6 +134,7 @@ export function NativeChatWorkingStatus({
       <span className="flex min-w-0 items-center gap-1 text-balance @max-[18em]/turn:col-span-full @max-[18em]/turn:text-xs">
         {pendingLabel ?? label}
         {caret}
+        {started}
       </span>
     </>
   ) : (
@@ -134,6 +142,7 @@ export function NativeChatWorkingStatus({
       {identity}
       <span className="min-w-0">{pendingLabel ?? label}</span>
       {caret}
+      {started}
     </>
   )
   // Built inline, not in a nested function, so the React Compiler memoizes this component.

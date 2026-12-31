@@ -41,6 +41,7 @@ const NATIVE_APP_IPC_CHANNELS = [
   'app:getMacosUpgradeSupport',
   'app:getFeatureWallAssetBaseUrl',
   'app:getLocalHostname',
+  'app:usesTwelveHourClock',
   'app:getIdentity',
   'wsl:resolveMappedDrivePath',
   'wsl:resolveDriveMountPaths',
@@ -127,6 +128,9 @@ export function registerNativeAppHandlers(
     getFeatureWallAssetBaseUrl()
   )
   ipcMain.handle('app:getLocalHostname', (): string => hostname())
+  ipcMain.handle('app:usesTwelveHourClock', async (): Promise<boolean> =>
+    (await import('../my-orca/pc-clock')).pcUsesTwelveHourClock()
+  )
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)
     return {

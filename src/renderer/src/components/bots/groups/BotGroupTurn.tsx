@@ -196,7 +196,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
         : savedStatus && 'workedSeconds' in savedStatus
           ? {
               thinking: false,
-              startedAt: null,
+              startedAt:
+                turn.endedAt === undefined ? null : turn.endedAt - savedStatus.workedSeconds * 1000,
               workedSeconds: savedStatus.workedSeconds,
               verdict: savedStatus.verdict
             }
@@ -206,7 +207,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
               workedSeconds: null,
               verdict: lifecycle?.outcome
             },
-    [lifecycle, savedStatus, settledLifecycle]
+    [lifecycle, savedStatus, settledLifecycle, turn.endedAt]
   )
   const projection = useMemo(() => desktopStructuredTranscript.transcript(items), [items])
   const project = useMemo(() => createNativeChatMessageListProjection(), [])

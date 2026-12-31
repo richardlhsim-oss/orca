@@ -35,6 +35,8 @@ export type AppApi = {
   getFeatureWallAssetBaseUrl: () => Promise<string>
   /** Read per call: the OS may rename this machine while Orca runs. Empty in the web client. */
   getLocalHostname: () => Promise<string>
+  /** This computer's own 12 or 24-hour setting; absent in the web client. */
+  usesTwelveHourClock?: () => Promise<boolean>
   /** Drops macOS vibrancy while an opaque theme image covers it; no-op otherwise. */
   setWindowMaterialSuppressed: (suppressed: boolean) => Promise<void>
   /** Uses app.exit(0), bypassing normal quit handling. */

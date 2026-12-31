@@ -18,7 +18,8 @@ export function NativeChatAgentControls({
   timestamp,
   onScrollToTop,
   action,
-  className
+  className,
+  actionsClassName
 }: {
   markdown: string
   /** Offers Reply when set; image-only responses have nothing to quote. */
@@ -28,6 +29,8 @@ export function NativeChatAgentControls({
   /** A row action of its own, drawn beside Copy (Fork). */
   action?: React.ReactNode
   className?: string
+  /** For the buttons alone: the time beside them always shows. */
+  actionsClassName?: string
 }): React.JSX.Element {
   const t = useTranslate()
   const replyBot = useContext(NativeChatReplyBotContext)
@@ -36,51 +39,50 @@ export function NativeChatAgentControls({
     'Scroll this message to top'
   )
   return (
-    // Row chrome, not transcript: find skips it. Pulled left by a button's 5px inset so the first 14px glyph sits on the reply's edge.
+    // Row chrome, not transcript: find skips it. The time sits on the reply's edge, the buttons after it.
     <div
       data-native-chat-find-skip
       data-native-chat-reply-actions
-      className={cn('-ml-1.25 flex h-5 items-center gap-1', className)}
+      className={cn('flex h-5 items-center gap-1', className)}
     >
-      {/* A visual line means nothing pasted outside Orca, so the copy leaves it out. An image-only
+      <NativeChatMessageTimestamp timestamp={timestamp} />
+      <div className={cn('flex items-center gap-1', actionsClassName)}>
+        {/* A visual line means nothing pasted outside Orca, so the copy leaves it out. An image-only
           response has nothing to copy, so it has no Copy. */}
-      {markdown.length > 0 ? (
-        <NativeChatCopyButton
-          text={withoutNativeChatVisualDirectiveLines(markdown)}
-          className={ROW_ACTION_TONE}
-        />
-      ) : null}
-      {messageId && markdown.length > 0 ? (
-        <NativeChatReplyAction
-          source={{
-            messageId,
-            author: 'agent',
-            text: withoutNativeChatVisualDirectiveLines(markdown),
-            ...replyBot
-          }}
-          className={ROW_ACTION_TONE}
-        />
-      ) : null}
-      {action}
-      <Tooltip>
-        <TooltipTrigger asChild aria-describedby={undefined}>
-          <button
-            type="button"
-            onClick={onScrollToTop}
-            aria-label={scrollToTopLabel}
-            className="flex size-6 shrink-0 items-center justify-center rounded-md text-chat-hint transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ArrowUp className="size-3.5" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={4}>
-          {scrollToTopLabel}
-        </TooltipContent>
-      </Tooltip>
-      <NativeChatMessageTimestamp
-        timestamp={timestamp}
-        className="transition-opacity can-hover:opacity-0 group-hover:opacity-100 [.group:has(:focus-visible)_&]:opacity-100"
-      />
+        {markdown.length > 0 ? (
+          <NativeChatCopyButton
+            text={withoutNativeChatVisualDirectiveLines(markdown)}
+            className={ROW_ACTION_TONE}
+          />
+        ) : null}
+        {messageId && markdown.length > 0 ? (
+          <NativeChatReplyAction
+            source={{
+              messageId,
+              author: 'agent',
+              text: withoutNativeChatVisualDirectiveLines(markdown),
+              ...replyBot
+            }}
+            className={ROW_ACTION_TONE}
+          />
+        ) : null}
+        {action}
+        <Tooltip>
+          <TooltipTrigger asChild aria-describedby={undefined}>
+            <button
+              type="button"
+              onClick={onScrollToTop}
+              aria-label={scrollToTopLabel}
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-chat-hint transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ArrowUp className="size-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={4}>
+            {scrollToTopLabel}
+          </TooltipContent>
+        </Tooltip>
+      </div>
     </div>
   )
 }
