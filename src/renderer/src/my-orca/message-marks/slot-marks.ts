@@ -2,15 +2,23 @@ import type {
   NativeChatMessageSlot,
   NativeChatTranscriptSlot
 } from '@/components/native-chat/conversation/slots/native-chat-transcript-slots'
-import type { NativeChatRowTypography } from '@/components/native-chat/viewport/virtualization/native-chat-row-height-estimate'
+import { NATIVE_CHAT_ACTIVITY_ROW_GAP_PX } from '@/components/native-chat/conversation/slots/native-chat-activity-row-joins'
+import {
+  NATIVE_CHAT_ROW_GAP_PX,
+  type NativeChatRowTypography
+} from '@/components/native-chat/viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatProseToMarkdown } from '#shared/native-chat/transcript/row-content/native-chat-prose'
 import { deriveNativeChatRowContent } from '#shared/native-chat/transcript/row-content/native-chat-row-content'
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 
 /** What a transcript row draws to set messages apart. Flat, so an unchanged row stays equal. */
 export type MessageMarks = {
-  /** Starts another message than the row above. */
+  /** The next row starts another message, so a line ends this one. */
+  lineBelow?: boolean
+  /** Under such a line. */
   startsMessage?: boolean
+  /** This row holds a message and the bar that starts the reply to it. */
+  lineAboveBar?: boolean
   /** When this row starts an agent's message that has no bar to carry the time. */
   startedAtStamp?: number
   /** When the agent's message this row ends was finished; null when nobody stored it. */
@@ -19,6 +27,8 @@ export type MessageMarks = {
   marksHeight?: number
 }
 
+/** A line and the row gap above it. */
+const LINE_PX = NATIVE_CHAT_ROW_GAP_PX + 1
 /** A start time over a row: its own line and the small gap under it. */
 const START_STAMP_PX = 24
 /** The owner's start time over the bubble. */
@@ -70,7 +80,7 @@ export function markMessages(
 ): void {
   const scale = typography?.spacingScale ?? 1
   const endByTurn = new Map<string, number | null>()
-  let previous = false
+  let previous: NativeChatMessageSlot | undefined
   /** The message being read down: whose, and in which turn. */
   let open: { own: boolean; turnKey: string | undefined } | undefined
   const add = (slot: NativeChatMessageSlot, px: number): void => {
@@ -99,7 +109,17 @@ export function markMessages(
     const barFirst = status !== undefined && (slot.statusAbove === true || !drawsMessage)
     const starts = own || barFirst || (step && (open === undefined || open.own || opensTurn))
     if (starts && previous) {
+      previous.lineBelow = true
+      add(previous, LINE_PX)
       slot.startsMessage = true
+      if (slot.followsActivity) {
+        slot.followsActivity = false
+        slot.estimatedHeight += (NATIVE_CHAT_ROW_GAP_PX - NATIVE_CHAT_ACTIVITY_ROW_GAP_PX) * scale
+      }
+    }
+    if (status && !barFirst) {
+      slot.lineAboveBar = true
+      add(slot, LINE_PX)
     }
     if (drawsOwnStamp(slot)) {
       add(slot, OWN_STAMP_PX)
@@ -122,6 +142,6 @@ export function markMessages(
       const end = turnKey === undefined ? undefined : endByTurn.get(turnKey)
       slot.endedAt = end === undefined ? message.timestamp : end
     }
-    previous = true
+    previous = slot
   }
 }

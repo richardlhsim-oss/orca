@@ -6,8 +6,11 @@ export function createBotGroupTurnSlots() {
   let previous: NativeChatTranscriptSlot[] = []
   return (slots: readonly NativeChatTranscriptSlot[]): NativeChatTranscriptSlot[] => {
     previous = slots.map((slot, index) => {
-      // A room turn draws its status in its own header.
-      const row = slot.kind === 'message' && slot.status ? { ...slot, status: undefined } : slot
+      // A room turn draws its status in its own header, and the lines between turns.
+      const row =
+        slot.kind === 'message' && (slot.status || slot.lineBelow || slot.lineAboveBar)
+          ? { ...slot, status: undefined, lineBelow: undefined, lineAboveBar: undefined }
+          : slot
       const prior = previous[index]
       return prior && shallow(prior, row) ? prior : row
     })

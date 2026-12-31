@@ -57,7 +57,11 @@ import { botGroupNoReplyLabel } from './bot-group-no-reply-label'
 import { NativeChatHarnessSwitchedRow } from '../../native-chat/messages/notices/NativeChatHarnessSwitchedRow'
 import { BotGroupLimitLine } from './BotGroupLimitLine'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
+import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
+import { MessageLine } from '@/my-orca/message-marks/MessageLine'
 const noItems: never[] = []
+
+function noop(): void {}
 
 type BotGroupTurnProps = {
   /** The group's host, which runs its members. */
@@ -67,6 +71,8 @@ type BotGroupTurnProps = {
   turn: Turn
   /** The member's own line, with nobody's post above its turn, so a quiet end draws nothing. */
   line?: BotGroupRoomRow
+  /** What stands between this turn and the message before it. */
+  lineAbove?: 'none' | 'plain' | 'new'
   files: ReturnType<typeof useBotGroupFileContexts> extends Map<string, infer Context>
     ? Context | null
     : never
@@ -113,6 +119,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
   threadId,
   turn,
   line,
+  lineAbove = 'none',
   journalItems,
   openerKeepsTurn,
   workingElsewhere,
@@ -347,6 +354,12 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
       tabId={tabId}
       isVisible={isVisible}
     >
+      {lineAbove === 'new' ? (
+        <NativeChatNewRowsMarker
+          marker={{ key: turn.operationId, place: 'above-row', onDismiss: noop }}
+        />
+      ) : null}
+      {lineAbove === 'none' ? null : <MessageLine hidden={lineAbove === 'new'} />}
       {line && (!line.question || line.answeredBy) ? (
         <BotGroupPeerRequestLine message={line} />
       ) : null}

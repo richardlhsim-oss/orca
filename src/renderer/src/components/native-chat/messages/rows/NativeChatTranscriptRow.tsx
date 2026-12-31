@@ -33,6 +33,7 @@ import { NativeChatNewRowsMarker } from '../../viewport/new-rows/NativeChatNewRo
 import type { NativeChatNewRowsMarkerState } from '../../viewport/new-rows/native-chat-new-rows-marker'
 import { NativeChatBotUpdateFold } from './NativeChatBotUpdateFold'
 import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYouCard'
+import { MessageLine } from '@/my-orca/message-marks/MessageLine'
 import { NativeChatMessageTimestamp } from './NativeChatMessageTimestamp'
 
 /** Memoize shared context so unchanged rows keep their props during transcript updates. */
@@ -77,6 +78,10 @@ function newRowsMarkerSpacing(
   place: NativeChatNewRowsMarkerState['place'],
   slot: Extract<NativeChatTranscriptSlot, { kind: 'message' }>
 ): string {
+  if (place === 'above-row' && slot.startsMessage) {
+    // Stands where the line between the two messages would.
+    return '-top-4'
+  }
   // A turn with no prompt opens on its bar, which needs the deeper trim too.
   return place === 'above-row' && !(slot.statusAbove && slot.status) ? '-mb-0.5' : '-mb-1'
 }
@@ -97,7 +102,8 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   revealedMember,
   newRowsMarker,
   newRowsMarkerBelow = false,
-  joinsActivityAbove = false
+  joinsActivityAbove = false,
+  line = 'none'
 }: {
   slot: NativeChatTranscriptSlot
   context: NativeChatTranscriptRowContext
@@ -108,6 +114,8 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   newRowsMarkerBelow?: boolean
   /** Opens 4 px below the row above's activity row (`nativeChatSlotJoinsActivityAbove`). */
   joinsActivityAbove?: boolean
+  /** The line under this row, where the next message starts; hidden when "New" stands there. */
+  line?: 'none' | 'hidden' | 'shown'
 }): React.JSX.Element {
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
@@ -304,6 +312,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
         <NativeChatQuietTurnLeave gap="over">{renderUpdate(message)}</NativeChatQuietTurnLeave>
       ) : null}
       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}
+      {slot.lineAboveBar ? <MessageLine /> : null}
       {slot.statusAbove ? null : statusRow}
       {turnDiff ? <NativeChatTurnDiffRollup diff={turnDiff} /> : null}
       {openedPullRequests ? (
@@ -313,6 +322,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
         />
       ) : null}
       {leavesWhole ? null : timedRows}
+      {line === 'none' ? null : <MessageLine hidden={line === 'hidden'} />}
     </div>
   )
   return (

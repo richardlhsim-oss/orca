@@ -47,6 +47,7 @@ import { useNativeChatSurface } from '../../native-chat/use-native-chat-surface'
 import { BotGroupChatHeader } from './BotGroupChatHeader'
 import { NativeChatSurface, NativeChatSurfaceFindBar } from '../../native-chat/NativeChatSurface'
 import { useBotGroupLinkContextFor, type BotGroupRoomLinks } from './use-bot-group-room-links'
+import { MessageLine } from '@/my-orca/message-marks/MessageLine'
 import { MessageRow } from '../../native-chat/messages/rows/NativeChatMessageRow'
 import { BotGroupSessionReader, useBotGroupSessions } from './BotGroupSessionReader'
 import { useBotGroupReaders } from './use-bot-group-readers'
@@ -400,6 +401,12 @@ export function BotGroupChat({
                       newLineAbove={unread.unread[0]?.key}
                     />
                   )}
+                  {data && pendingRow && messages.length > 0 ? (
+                    // As far from both messages as the list draws it once the post is in.
+                    <div className="pt-2 pb-1">
+                      <MessageLine />
+                    </div>
+                  ) : null}
                   {data && pendingRow ? (
                     <MessageRow
                       message={botGroupPendingPostMessage(pendingRow)}

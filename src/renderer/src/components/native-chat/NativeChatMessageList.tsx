@@ -473,7 +473,11 @@ export function NativeChatMessageList({
                 ) : subagentId === null ? (
                   <NativeChatSwitchingAccountsLine agent={session.agent} />
                 ) : null}
-                <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
+                <NativeChatWaitingTranscriptItems
+                  slots={waitingSlots}
+                  context={rowContext}
+                  lineAbove={waitingSlots.length > 0 && slots.length > 0}
+                />
               </NativeChatTranscriptColumn>
             </div>
           </NativeChatTranscriptViewport>

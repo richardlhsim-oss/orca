@@ -27,6 +27,7 @@ import {
 import { NativeChatImageGallery } from '../../media/images/gallery/NativeChatImageGallery'
 import type { NativeChatNavigationRequest } from '../navigation/use-native-chat-transcript-navigation'
 import { NativeChatFindLayoutAnchor } from '../find/NativeChatFindLayoutAnchor'
+import { MessageLine } from '@/my-orca/message-marks/MessageLine'
 
 /** Mounted rows own their height; only unloaded gaps use cached measurements. */
 export function NativeChatTranscriptItems({
@@ -132,6 +133,14 @@ export function NativeChatTranscriptItems({
                           newRowsMarker={
                             rowKeys[item.index] === newRowsMarker?.key ? newRowsMarker : undefined
                           }
+                          // Rows waiting below the live line draw the one between them themselves.
+                          line={
+                            slot.kind !== 'message' || !slot.lineBelow || !slots[item.index + 1]
+                              ? 'none'
+                              : rowKeys[item.index + 1] === newRowsMarker?.key
+                                ? 'hidden'
+                                : 'shown'
+                          }
                           joinsActivityAbove={nativeChatSlotJoinsActivityAbove({
                             slot,
                             previous: slots[item.index - 1],
@@ -168,15 +177,19 @@ export function NativeChatTranscriptItems({
 export function NativeChatWaitingTranscriptItems({
   slots,
   context,
+  lineAbove = false,
   agentMail = true
 }: {
   slots: readonly NativeChatTranscriptSlot[]
+  /** The conversation above ends another message than the first of these. */
+  lineAbove?: boolean
   context: NativeChatTranscriptRowContext
   /** Ends with other agents' waiting mail; rows stacked outside a conversation have none. */
   agentMail?: boolean
 }): React.JSX.Element {
   return (
     <>
+      {lineAbove ? <MessageLine /> : null}
       {slots.map((slot, index) => {
         const leavesWhole = nativeChatSlotLeavesWhole(slot)
         return (
@@ -190,6 +203,7 @@ export function NativeChatWaitingTranscriptItems({
             <NativeChatTranscriptRow
               slot={slot}
               context={context}
+              line={slot.kind === 'message' && slot.lineBelow ? 'shown' : 'none'}
               joinsActivityAbove={nativeChatSlotJoinsActivityAbove({
                 slot,
                 previous: slots[index - 1],

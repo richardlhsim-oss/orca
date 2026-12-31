@@ -17,8 +17,8 @@ import {
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import type { BotGroup } from '../../../../../shared/bots/groups/bot-group'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
+import { MessageLine } from '@/my-orca/message-marks/MessageLine'
 import { useGroupReturn, type GroupReturn } from '@/my-orca/stay-put/use-group-return'
-import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
 import { MessageRow } from '../../native-chat/messages/rows/NativeChatMessageRow'
 import { measureNativeChatRowElement } from '../../native-chat/viewport/virtualization/use-native-chat-kept-row-sizes'
 import { useNativeChatRowMeasure } from '../../native-chat/viewport/virtualization/use-native-chat-row-measure'
@@ -42,8 +42,6 @@ type TimelineMessage = BotGroupRoomRow
 type BotGroupReadingAnchor = { atEnd: true } | { atEnd: false; row: string; offsetInRow: number }
 type BotGroupFileContexts = ReturnType<typeof useBotGroupFileContexts>
 type BotGroupFileContext = BotGroupFileContexts extends ReadonlyMap<string, infer V> ? V : never
-
-function noop(): void {}
 
 /** A line posted again further down is another row, so the reading position does not follow it. */
 const rowKey = ({ id, sequence }: TimelineMessage) => `${id}@${sequence}`
@@ -325,28 +323,29 @@ export function BotGroupMessageList({
                 }
               >
                 {message.detached ? null : ownerRows.has(message.id) ? (
-                  <MessageRow
-                    message={ownerRows.get(message.id)!}
-                    expandSignal={false}
-                    structuredAttachments
-                    runtimeContext={roomContext?.runtimeContext ?? null}
-                    onScrollMessageToTop={scrollMessageToTop}
-                  />
+                  <>
+                    {item.index > 0 ? <MessageLine /> : null}
+                    <MessageRow
+                      message={ownerRows.get(message.id)!}
+                      expandSignal={false}
+                      structuredAttachments
+                      runtimeContext={roomContext?.runtimeContext ?? null}
+                      onScrollMessageToTop={scrollMessageToTop}
+                    />
+                  </>
                 ) : line ? null : (
                   <BotGroupPeerRequestLine message={message} />
                 )}
-                {message.turns.map((turn) => (
+                {message.turns.map((turn, index) => (
                   <Fragment key={turn.operationId}>
-                    {newLineAbove === turn.operationId ? (
-                      <NativeChatNewRowsMarker
-                        marker={{
-                          key: turn.operationId,
-                          place: 'above-row',
-                          onDismiss: noop
-                        }}
-                      />
-                    ) : null}
                     <BotGroupTurn
+                      lineAbove={
+                        newLineAbove === turn.operationId
+                          ? 'new'
+                          : item.index > 0 || index > 0 || ownerRows.has(message.id)
+                            ? 'plain'
+                            : 'none'
+                      }
                       hostId={hostId}
                       groupId={groupId}
                       threadId={threadId}
