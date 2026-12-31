@@ -17,7 +17,7 @@ import {
 import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized-scrolling/programmatic-scroll-marks'
 import type { BotGroup } from '../../../../../shared/bots/groups/bot-group'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
-import { useGroupReturn } from '@/my-orca/stay-put/use-group-return'
+import { useGroupReturn, type GroupReturn } from '@/my-orca/stay-put/use-group-return'
 import { NativeChatNewRowsMarker } from '../../native-chat/viewport/new-rows/NativeChatNewRowsMarker'
 import { MessageRow } from '../../native-chat/messages/rows/NativeChatMessageRow'
 import { measureNativeChatRowElement } from '../../native-chat/viewport/virtualization/use-native-chat-kept-row-sizes'
@@ -59,7 +59,6 @@ export function BotGroupMessageList({
   scrollRef,
   programmaticScrollMarks,
   isFollowingEnd,
-  readerAtEnd,
   leaveEnd,
   showLatest,
   ownerRows,
@@ -85,7 +84,6 @@ export function BotGroupMessageList({
   scrollRef: React.RefObject<HTMLDivElement | null>
   programmaticScrollMarks: ProgrammaticScrollMarks
   isFollowingEnd: () => boolean
-  readerAtEnd: () => boolean
   leaveEnd: () => void
   /** Set while a notification click waits for the newest posts instead of the saved position. */
   showLatest: (() => void) | null
@@ -127,7 +125,9 @@ export function BotGroupMessageList({
     [messages]
   )
   const rangeExtractor = useBotGroupMessageRange(messages, scrollRef, isVisible, findActive)
-  const returnedToRef = useGroupReturn()
+  const indexOfRow = (row: string | undefined): number =>
+    messages.findIndex((message) => rowKey(message) === row)
+  const returnedToRef = useRef<GroupReturn | null>(null)
   const scrollToFn = useMemo(
     () => createLiveScrollToFn(programmaticScrollMarks),
     [programmaticScrollMarks]
@@ -154,7 +154,8 @@ export function BotGroupMessageList({
       if (isFollowingEnd()) {
         return false
       }
-      const returnedTo = messages.findIndex((message) => rowKey(message) === returnedToRef.current)
+      // Rows have only estimated places while they are measured, so their order decides.
+      const returnedTo = indexOfRow(returnedToRef.current?.row)
       if (returnedTo !== -1) {
         return item.index < returnedTo
       }
@@ -190,8 +191,8 @@ export function BotGroupMessageList({
       return
     }
     const capture = (): void => {
-      if (readerAtEnd()) {
-        latestAnchorRef.current = { atEnd: true }
+      if (returnedToRef.current) {
+        latestAnchorRef.current = { atEnd: false, ...returnedToRef.current }
         return
       }
       const scrollTop = element.scrollTop
@@ -212,14 +213,21 @@ export function BotGroupMessageList({
     return () => {
       element.removeEventListener('scroll', capture)
     }
-  }, [isVisible, messages, readerAtEnd, scrollRef])
+  }, [isVisible, messages, scrollRef])
 
+  useGroupReturn(
+    returnedToRef,
+    scrollRef,
+    (row) => virtualizer.measurementsCache[indexOfRow(row)]?.start,
+    programmaticScrollMarks.mark
+  )
   // Restore only once the virtualizer itself has attached its scrollElement (after commit 2's
   // layout effect); before attachment getOffsetForIndex returns [0, 'start'].
   const attachedScrollElement = virtualizer.scrollElement
   useEffect(() => {
     if (showLatest && isVisible && attachedScrollElement && messages.length > 0) {
       restoredAnchorRef.current = true
+      returnedToRef.current = null
       showLatest()
     }
   }, [attachedScrollElement, isVisible, messages.length, showLatest])
@@ -245,7 +253,7 @@ export function BotGroupMessageList({
       return
     }
     leaveEnd()
-    returnedToRef.current = saved.row
+    returnedToRef.current = saved
     const target = Math.max(0, offset[0] + saved.offsetInRow)
     element.scrollTop = target
     programmaticScrollMarks.mark(element.scrollTop)
@@ -257,7 +265,6 @@ export function BotGroupMessageList({
     messages,
     programmaticScrollMarks,
     readingAnchorMemory.saved,
-    returnedToRef,
     scrollMargin,
     scrollRef,
     virtualizer
@@ -278,6 +285,7 @@ export function BotGroupMessageList({
         return false
       }
       leaveEnd()
+      returnedToRef.current = null
       virtualizer.scrollToIndex(index, {
         align: 'start',
         onSettled: (reached) => {

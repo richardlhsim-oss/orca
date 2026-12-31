@@ -384,7 +384,6 @@ export function BotGroupChat({
                       scrollRef={follow.scrollRef}
                       programmaticScrollMarks={follow.programmaticScrollMarks}
                       isFollowingEnd={follow.isFollowingEnd}
-                      readerAtEnd={follow.isFollowingEnd}
                       leaveEnd={follow.leaveEnd}
                       showLatest={isFront && latestAsked ? showLatest : null}
                       ownerRows={ownerRows}
