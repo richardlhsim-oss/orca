@@ -30282,9 +30282,6 @@
     "math": {
       "scrollDisplayEquation": "Abgesetzte Gleichung scrollen"
     },
-    "messageTime": {
-      "yesterday": "Gestern {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "Unicode-Tags",

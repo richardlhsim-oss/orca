@@ -30995,9 +30995,6 @@
     "math": {
       "scrollDisplayEquation": "Прокрутить формулу"
     },
-    "messageTime": {
-      "yesterday": "Вчера {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "теги Unicode",

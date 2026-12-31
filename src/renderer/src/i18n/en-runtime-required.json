@@ -3593,11 +3593,6 @@
     "unhide": "Show All",
     "zoom": "Zoom"
   },
-  "nativeChat": {
-    "messageTime": {
-      "yesterday": "Yesterday {{time}}"
-    }
-  },
   "newWorkspace": {
     "memberBaseBranches": {
       "selected_one": "{{count}} of {{total}}",

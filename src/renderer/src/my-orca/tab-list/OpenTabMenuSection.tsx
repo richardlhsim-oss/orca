@@ -131,39 +131,38 @@ function OpenTabMenuItem({
     return null
   }
   return (
-    <ContextMenuItem
-      id={optionId(id)}
-      data-my-orca-open-tab={id}
-      data-my-orca-highlighted={isHighlighted ? '' : undefined}
-      aria-current={entry.isCurrent ? 'true' : undefined}
-      onSelect={() => source.open(entry)}
-      // The search box keeps the keyboard, so a row is only highlighted.
-      onPointerMove={(event) => {
-        event.preventDefault()
-        if (!isHighlighted) {
-          onPoint(id)
-        }
-      }}
-      onPointerLeave={(event) => event.preventDefault()}
-      onFocus={() => onPoint(id)}
-      className={cn(
-        'whitespace-normal focus:bg-transparent',
-        isHighlighted && 'bg-accent text-accent-foreground focus:bg-accent'
-      )}
-    >
-      <Check
-        aria-hidden
-        className={entry.isCurrent ? 'size-3.5 shrink-0' : 'invisible size-3.5 shrink-0'}
-      />
-      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
-      {unread ? (
-        <span
-          role="img"
-          aria-label={t('myOrca.tabList.unread', 'Unread')}
-          className="size-2 shrink-0 rounded-full bg-chat-unread"
+    <div className={cn('rounded-sm', isHighlighted && 'bg-accent text-accent-foreground')}>
+      <ContextMenuItem
+        id={optionId(id)}
+        data-my-orca-open-tab={id}
+        data-my-orca-highlighted={isHighlighted ? '' : undefined}
+        aria-current={entry.isCurrent ? 'true' : undefined}
+        onSelect={() => source.open(entry)}
+        // The search box keeps the keyboard, so a row is only highlighted.
+        onPointerMove={(event) => {
+          event.preventDefault()
+          if (!isHighlighted) {
+            onPoint(id)
+          }
+        }}
+        onPointerLeave={(event) => event.preventDefault()}
+        onFocus={() => onPoint(id)}
+        className="whitespace-normal"
+      >
+        <Check
+          aria-hidden
+          className={entry.isCurrent ? 'size-3.5 shrink-0' : 'invisible size-3.5 shrink-0'}
         />
-      ) : null}
-    </ContextMenuItem>
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
+        {unread ? (
+          <span
+            role="img"
+            aria-label={t('myOrca.tabList.unread', 'Unread')}
+            className="size-2 shrink-0 rounded-full bg-chat-unread"
+          />
+        ) : null}
+      </ContextMenuItem>
+    </div>
   )
 }
 
@@ -203,7 +202,7 @@ function OpenTabs({ source }: { source: OpenTabListSource }): React.JSX.Element 
           aria-label={label}
           placeholder={label}
           spellCheck={false}
-          className="h-7 px-2 text-xs"
+          density="compact"
         />
       </div>
       <div

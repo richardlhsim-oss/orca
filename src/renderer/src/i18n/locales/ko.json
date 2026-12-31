@@ -30256,9 +30256,6 @@
     "math": {
       "scrollDisplayEquation": "수식 블록 스크롤"
     },
-    "messageTime": {
-      "yesterday": "어제 {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "유니코드 태그",

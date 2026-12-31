@@ -30240,9 +30240,6 @@
     "math": {
       "scrollDisplayEquation": "数式ブロックをスクロール"
     },
-    "messageTime": {
-      "yesterday": "昨日 {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "Unicode タグ",

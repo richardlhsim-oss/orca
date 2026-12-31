@@ -30717,9 +30717,6 @@
     "math": {
       "scrollDisplayEquation": "Rolar equação em bloco"
     },
-    "messageTime": {
-      "yesterday": "Ontem {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "tags Unicode",

@@ -99,16 +99,14 @@ export function RailDays({
               <MoreHorizontal className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            side="left"
-            align="end"
-            className="scrollbar-sleek max-h-80 overflow-y-auto"
-          >
-            {days.map((day) => (
-              <DropdownMenuItem key={day.key} className="tabular-nums" onSelect={() => go(day)}>
-                {formats.dated(new Date(day.timestamp))}
-              </DropdownMenuItem>
-            ))}
+          <DropdownMenuContent side="left" align="end">
+            <div className="scrollbar-sleek max-h-80 overflow-y-auto tabular-nums">
+              {days.map((day) => (
+                <DropdownMenuItem key={day.key} onSelect={() => go(day)}>
+                  {formats.dated(new Date(day.timestamp))}
+                </DropdownMenuItem>
+              ))}
+            </div>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}

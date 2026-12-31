@@ -30823,9 +30823,6 @@
     "math": {
       "scrollDisplayEquation": "Desplazar ecuación en bloque"
     },
-    "messageTime": {
-      "yesterday": "Ayer {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "etiquetas Unicode",

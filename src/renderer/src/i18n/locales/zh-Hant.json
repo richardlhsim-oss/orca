@@ -29885,9 +29885,6 @@
     "math": {
       "scrollDisplayEquation": "捲動獨立公式"
     },
-    "messageTime": {
-      "yesterday": "昨天 {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "Unicode 標籤",

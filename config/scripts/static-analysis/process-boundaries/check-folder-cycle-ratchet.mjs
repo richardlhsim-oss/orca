@@ -30,6 +30,8 @@ const ALLOWED_PAIRS = new Set([
   // My Orca keeps its own code in my-orca folders, hooked into official files, so merges stay easy.
   'src/main: my-orca <-> network',
   'src/renderer/src: components/bots <-> my-orca/needs-you',
+  'src/renderer/src: components/native-chat <-> my-orca/message-marks',
+  'src/renderer/src: components/native-chat <-> my-orca/rail-days',
   'src/renderer/src: components/native-chat <-> my-orca/stay-put',
   'src/renderer/src: components/native-chat <-> my-orca/unread',
   'src/renderer/src: components/tab-bar <-> my-orca/tab-list'

@@ -30832,9 +30832,6 @@
     "math": {
       "scrollDisplayEquation": "Faire défiler l'équation affichée"
     },
-    "messageTime": {
-      "yesterday": "Hier {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "balises Unicode",

@@ -61,6 +61,19 @@ function drawsOwnStamp(slot: NativeChatMessageSlot): boolean {
   return hasImages || nativeChatProseToMarkdown(prose, 1).length > 0
 }
 
+/** Text or work of an agent, or a report that opens a turn; not a notice or an update between. */
+function isAgentStep(slot: NativeChatMessageSlot, opensTurn: boolean): boolean {
+  const { role } = slot.message
+  return (
+    slot.drawsMessage &&
+    role !== 'system' &&
+    (role !== 'user' || opensTurn) &&
+    !slot.itemNotes &&
+    !slot.updates &&
+    !slot.needsYou
+  )
+}
+
 /** When the reply that ends a turn was finished, from what was stored about the turn. */
 function turnEndedAt(status: NativeChatMessageSlot['status']): number | null | undefined {
   if (!status || status.workedSeconds === null) {
@@ -98,14 +111,7 @@ export function markMessages(
     }
     const own = drawsMessage && isOwn(message)
     const opensTurn = turnKey !== undefined && turnKey !== open?.turnKey
-    const step =
-      drawsMessage &&
-      !own &&
-      message.role !== 'system' &&
-      (message.role !== 'user' || opensTurn) &&
-      !slot.itemNotes &&
-      !slot.updates &&
-      !slot.needsYou
+    const step = !own && isAgentStep(slot, opensTurn)
     const barFirst = status !== undefined && (slot.statusAbove === true || !drawsMessage)
     const starts = own || barFirst || (step && (open === undefined || open.own || opensTurn))
     if (starts && previous) {

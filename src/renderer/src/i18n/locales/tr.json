@@ -29877,9 +29877,6 @@
     "math": {
       "scrollDisplayEquation": "Denklemi kaydır"
     },
-    "messageTime": {
-      "yesterday": "Dün {{time}}"
-    },
     "hiddenCharacters": {
       "kind": {
         "tag": "Unicode etiketleri",
