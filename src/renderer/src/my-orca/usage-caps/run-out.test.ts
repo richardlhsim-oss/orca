@@ -1,0 +1,49 @@
+import { expect, it } from 'vitest'
+import { capRunOut } from './run-out'
+
+const HOUR = 3_600_000
+const WEEK = 7 * 24 * 60
+const fetchedAt = Date.UTC(2027, 0, 1, 12)
+const cap = (usedPercent: number, hoursLeft: number | null, windowMinutes = WEEK) => ({
+  usedPercent,
+  windowMinutes,
+  resetsAt: hoursLeft === null ? null : fetchedAt + hoursLeft * HOUR,
+  resetDescription: null
+})
+
+it('names the moment a weekly cap runs out before its reset', () => {
+  // 68 of 168 hours gone with 80% used: 17 hours more for the last 20%.
+  expect(capRunOut(cap(80, 100), fetchedAt)).toEqual({
+    kind: 'runs-out',
+    at: Date.UTC(2027, 0, 2, 5)
+  })
+})
+
+it('does the same for a 5-hour cap', () => {
+  // 2 hours gone with 50% used: 2 hours more, an hour before the reset.
+  expect(capRunOut(cap(50, 3, 300), fetchedAt)).toEqual({
+    kind: 'runs-out',
+    at: Date.UTC(2027, 0, 1, 14)
+  })
+})
+
+it('says how much is used by the reset when the cap lasts', () => {
+  expect(capRunOut(cap(31, 84), fetchedAt)).toEqual({ kind: 'lasts', usedAtReset: 62 })
+  expect(capRunOut(cap(40, 3, 300), fetchedAt)).toEqual({ kind: 'lasts', usedAtReset: 100 })
+})
+
+it('gives no time when there is none to give', () => {
+  expect(capRunOut(cap(0, 100), fetchedAt)).toEqual({ kind: 'unused' })
+  expect(capRunOut(cap(100, 100), fetchedAt)).toEqual({ kind: 'spent' })
+  expect(capRunOut(cap(100, null), fetchedAt)).toEqual({ kind: 'spent' })
+  expect(capRunOut(cap(40, null), fetchedAt)).toEqual({ kind: 'no-reset-time' })
+  expect(capRunOut(cap(40, -1), fetchedAt)).toEqual({ kind: 'no-reset-time' })
+  expect(capRunOut(cap(1, 5, 300), fetchedAt)).toEqual({ kind: 'just-started' })
+})
+
+it('counts from when the figure was fetched', () => {
+  const window = cap(50, 3, 300)
+  const later = capRunOut(window, fetchedAt + HOUR)
+  expect(capRunOut(window, fetchedAt)).not.toEqual(later)
+  expect(later).toEqual({ kind: 'lasts', usedAtReset: (50 * 5) / 3 })
+})

@@ -37201,7 +37201,14 @@
       "double": "Red: more than double the {{allowed}}% for {{step}}",
       "capResets": "{{name}}: {{usage}}, resets {{time}}",
       "cap": "{{name}}: {{usage}}",
-      "weekly": "Weekly"
+      "weekly": "Weekly",
+      "runsOut": "At this rate, runs out {{time}}",
+      "ranOut": "At this rate, it has run out since the last update",
+      "lasts": "At this rate, lasts until it resets (about {{percent}}% used by then)",
+      "unused": "Nothing used yet, so there is no rate to go by",
+      "spentAlready": "Already used up",
+      "justStarted": "Just started, so there is no rate to go by yet",
+      "noResetTime": "Cannot tell when it runs out: reset time not known"
     }
   }
 }

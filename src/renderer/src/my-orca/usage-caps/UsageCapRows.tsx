@@ -20,6 +20,7 @@ import {
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { capPace, tightestCaps, type CapPace, type CapPair } from './cap-pace'
+import { capRunOut } from './run-out'
 
 const WEEK_MINUTES = 7 * 24 * 60
 
@@ -139,6 +140,34 @@ export function usageCapsTitle(
         })
       : t('myOrca.usageCaps.cap', '{{name}}: {{usage}}', { name, usage })
   }
+  const runOutLine = (window: RateLimitWindow): string => {
+    const runOut = capRunOut(window, p.updatedAt)
+    switch (runOut.kind) {
+      case 'runs-out':
+        return runOut.at > now
+          ? t('myOrca.usageCaps.runsOut', 'At this rate, runs out {{time}}', {
+              time: formatTime(new Date(runOut.at))
+            })
+          : t('myOrca.usageCaps.ranOut', 'At this rate, it has run out since the last update')
+      case 'lasts':
+        return t(
+          'myOrca.usageCaps.lasts',
+          'At this rate, lasts until it resets (about {{percent}}% used by then)',
+          { percent: String(Math.round(runOut.usedAtReset)) }
+        )
+      case 'unused':
+        return t('myOrca.usageCaps.unused', 'Nothing used yet, so there is no rate to go by')
+      case 'spent':
+        return t('myOrca.usageCaps.spentAlready', 'Already used up')
+      case 'just-started':
+        return t('myOrca.usageCaps.justStarted', 'Just started, so there is no rate to go by yet')
+      case 'no-reset-time':
+        return t(
+          'myOrca.usageCaps.noResetTime',
+          'Cannot tell when it runs out: reset time not known'
+        )
+    }
+  }
   const capName = (window: RateLimitWindow): string =>
     window.windowMinutes === WEEK_MINUTES
       ? t('myOrca.usageCaps.weekly', 'Weekly')
@@ -150,7 +179,11 @@ export function usageCapsTitle(
     }
     for (const window of [long, short]) {
       if (window) {
-        lines.push(describe(capName(window), window), paceReason(capPace(window, now), t))
+        lines.push(
+          describe(capName(window), window),
+          paceReason(capPace(window, now), t),
+          runOutLine(window)
+        )
       }
     }
   }
