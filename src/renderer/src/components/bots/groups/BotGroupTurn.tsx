@@ -355,9 +355,12 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
       isVisible={isVisible}
     >
       {lineAbove === 'new' ? (
-        <NativeChatNewRowsMarker
-          marker={{ key: turn.operationId, place: 'above-row', onDismiss: noop }}
-        />
+        // The line's own margin would close this list's gap, and its going would move the page.
+        <div className="mb-0! flow-root h-0">
+          <NativeChatNewRowsMarker
+            marker={{ key: turn.operationId, place: 'above-row', onDismiss: noop }}
+          />
+        </div>
       ) : null}
       {lineAbove === 'none' ? null : <MessageLine hidden={lineAbove === 'new'} />}
       {line && (!line.question || line.answeredBy) ? (
