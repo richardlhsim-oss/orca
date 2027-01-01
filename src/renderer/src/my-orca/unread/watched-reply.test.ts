@@ -32,5 +32,10 @@ it('leaves text that came after watching unread', () => {
 })
 
 it('does not take a glance for reading', () => {
-  expect(watchUntil(5000, (now) => now % 1000 < 750)).toBeNull()
+  expect(watchUntil(5000, (now) => now % 2500 < 750)).toBeNull()
+})
+
+it('keeps watching while the view catches up with new lines', () => {
+  const watched = watchUntil(5000, (now) => now % 1000 < 750)!
+  expect(isWatchedToItsEnd(watched, 'reply', 500)).toBe(true)
 })

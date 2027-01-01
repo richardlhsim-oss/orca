@@ -18,25 +18,33 @@ export function isWatchedToItsEnd(watched: WatchedReply, key: string, size: numb
   return watched.key === key && size <= watched.size + watched.recent
 }
 
-/** Follows one reply as it grows; gives what was watched once its end stayed on screen long enough. */
+/** Follows one reply as it grows; gives what was watched once its end stayed on screen long enough.
+ *  Following trails new lines, so an end that is gone for less than that has not been left. */
 export function createReplyWatcher(
   run: number
 ): (key: string, size: number, isEndOnScreen: boolean, now: number) => WatchedReply | null {
-  let current = { key: '', since: 0 }
+  let watching: { key: string; since: number; goneAt: number | null } | null = null
   let sizes: { at: number; size: number }[] = []
   return (key, size, isEndOnScreen, now) => {
-    if (!isEndOnScreen || current.key !== key) {
-      current = { key: isEndOnScreen ? key : '', since: now }
+    const hasLeft = !!watching?.goneAt && now - watching.goneAt >= WATCHED_AFTER_MS
+    if (watching?.key !== key || hasLeft) {
+      watching = null
       sizes = []
     }
     sizes.push({ at: now, size })
-    if (!isEndOnScreen || now - current.since < WATCHED_AFTER_MS) {
-      return null
-    }
     while (sizes.length > 1 && now - sizes[1]!.at >= WATCHED_AFTER_MS) {
       sizes.shift()
     }
-    return { key, size, recent: Math.max(0, size - sizes[0]!.size), run }
+    if (!isEndOnScreen) {
+      if (watching) {
+        watching.goneAt ??= now
+      }
+      return null
+    }
+    watching = { key, since: watching?.since ?? now, goneAt: null }
+    return now - watching.since < WATCHED_AFTER_MS
+      ? null
+      : { key, size, recent: Math.max(0, size - sizes[0]!.size), run }
   }
 }
 
