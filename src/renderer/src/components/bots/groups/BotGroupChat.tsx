@@ -253,6 +253,7 @@ export function BotGroupChat({
   const unread = useGroupUnread({
     roomId,
     messages,
+    sessions,
     hasOlder: data?.hasEarlier === true,
     isVisible,
     scrollRef,

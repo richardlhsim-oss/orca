@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { groupCutOffs } from './group-turn-text'
 import { groupPlaceOf, groupUnreadUnits } from './use-group-unread'
 import {
   firstReadRecord,
@@ -82,7 +83,7 @@ it('reads up to a reply in a room by where it stands, not by when it ended', () 
   const room = [post('a', 10, 90), post('b', 20, 30), post('c', 40, 50)] as unknown as Parameters<
     typeof groupUnreadUnits
   >[0]
-  const loaded = { ...groupUnreadUnits(room), hasOlder: false }
+  const loaded = { ...groupUnreadUnits(room, { withText: [], unknownFrom: null }), hasOlder: false }
   const none = { through: at(1), seen: [], unread: [] }
   const left = (id: string): string[] => {
     const read = markReadUpTo(loaded, none, groupPlaceOf(room, id)!)
@@ -91,4 +92,60 @@ it('reads up to a reply in a room by where it stands, not by when it ended', () 
   expect(left('reply-a')).toEqual(['reply-b', 'reply-c'])
   expect(left('reply-b')).toEqual(['reply-c'])
   expect(left('reply-c')).toEqual([])
+})
+
+it('counts what a bot said in a room before closing the app cut it off', () => {
+  const turn = (operationId: string, endedAt: number, rest: object) => ({
+    operationId,
+    sessionId: 'bot',
+    endedAt,
+    ...rest
+  })
+  const post = (createdAt: number, turns: object[]) => ({
+    id: `post-${createdAt}`,
+    createdAt,
+    author: { kind: 'owner' },
+    turns
+  })
+  const cutOff = { reply: null, outcome: 'interruption' }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the unread code reads.
+  const room = [
+    post(10, [turn('said', 20, cutOff)]),
+    post(30, [turn('silent', 40, cutOff)]),
+    post(50, [turn('whole', 60, { reply: 'words', outcome: 'success' })])
+  ] as unknown as Parameters<typeof groupUnreadUnits>[0]
+  const said = {
+    itemId: 'text',
+    sequence: 1,
+    body: { kind: 'message', role: 'assistant', blocks: [{ type: 'text', text: 'Half a repl' }] }
+  }
+  const started = { itemId: 'turn', sequence: 1, body: { kind: 'turn', state: 'interrupted' } }
+  const session = (isLoaded: boolean) =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: as above.
+    new Map([
+      [
+        'bot',
+        {
+          groupTurnItems: (id: string) =>
+            isLoaded ? (id === 'said' ? [started, said] : [started]) : [],
+          readCurrent: isLoaded,
+          hasOlder: false
+        }
+      ]
+    ]) as unknown as Parameters<typeof groupCutOffs>[1]
+  const load = (isLoaded: boolean, through: number): LoadedChat => ({
+    ...groupUnreadUnits(room, groupCutOffs(room, session(isLoaded), through)),
+    hasOlder: false
+  })
+  const start = { through: at(15), seen: [], unread: [] }
+
+  // The bot's own chat loads later: the whole reply below must not settle past the one above it.
+  const waiting = settleRecord(load(false, 15), start)
+  expect(waiting.through).toEqual(at(15))
+  expect(keys(load(false, 15), waiting)).toEqual(['whole'])
+  const settled = settleRecord(load(true, 15), waiting)
+  expect(settled.through).toEqual(at(60))
+  expect(keys(load(true, 60), settled)).toEqual(['said', 'whole'])
+  // One that was settled before is not waited for.
+  expect(load(false, 60).openFrom).toBeNull()
 })

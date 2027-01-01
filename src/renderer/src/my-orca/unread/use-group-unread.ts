@@ -2,21 +2,32 @@ import { useCallback, useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BotGroupMessage } from '#shared/bots/groups/bot-group'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
+import {
+  groupCutOffs,
+  turnTextSize,
+  writingTurn,
+  type GroupCutOffs,
+  type GroupSessions
+} from './group-turn-text'
 import type { LoadedChat, ReadOrder, UnreadMessage } from './read-position'
+import { useReadRecord } from './read-records'
 import { useChatUnread, type ChatUnread } from './use-chat-unread'
+import { useWatchedReply } from './use-watched-reply'
 
 /** A scroll by the owner cancels the room's paging, so it is asked for again. */
 const ASK_AGAIN_MS = 1500
 
-/** A room's finished replies, ordered by when they ended: a late one lands above newer posts. */
+/** A room's finished and cut-off replies, ordered by when they ended: a late one lands above newer
+ *  posts. */
 export function groupUnreadUnits(
-  messages: readonly BotGroupMessage[]
+  messages: readonly BotGroupMessage[],
+  cutOffs: GroupCutOffs
 ): Omit<LoadedChat, 'hasOlder'> {
   const first = messages[0]
   return {
     messages: messages.flatMap((message) =>
       message.turns.flatMap(({ operationId, endedAt, reply, answer }) =>
-        endedAt !== undefined && (reply ?? answer)
+        endedAt !== undefined && ((reply ?? answer) || cutOffs.withText.includes(operationId))
           ? [{ key: operationId, at: [endedAt, 0] satisfies ReadOrder }]
           : []
       )
@@ -25,7 +36,7 @@ export function groupUnreadUnits(
       .filter((message) => message.author.kind === 'owner')
       .map((message): ReadOrder => [message.createdAt, 0]),
     oldest: first ? [first.createdAt, 0] : null,
-    openFrom: null
+    openFrom: cutOffs.unknownFrom === null ? null : [cutOffs.unknownFrom, 0]
   }
 }
 
@@ -53,6 +64,7 @@ export function groupPlaceOf(
 export function useGroupUnread({
   roomId,
   messages,
+  sessions,
   hasOlder,
   isVisible,
   scrollRef,
@@ -60,21 +72,33 @@ export function useGroupUnread({
 }: {
   roomId: string
   messages: readonly BotGroupMessage[]
+  sessions: GroupSessions
   hasOlder: boolean
   isVisible: boolean
   scrollRef: React.RefObject<HTMLElement | null>
   loadUntil: (reached: () => boolean) => void
 }): ChatUnread {
   const marks = useAppStoreKey('settings', nativeChatMarksNewMessages)
-  const chat = useMemo(() => ({ ...groupUnreadUnits(messages), hasOlder }), [messages, hasOlder])
+  const chatKey = marks ? `group:${roomId}` : null
+  const through = useReadRecord(chatKey)?.through[0] ?? 0
+  // The sessions change with every word written; the list of cut-off replies hardly ever does.
+  const cutOffs = useMemo(
+    () => JSON.stringify(groupCutOffs(messages, sessions, through)),
+    [messages, sessions, through]
+  )
+  const chat = useMemo(
+    () => ({ ...groupUnreadUnits(messages, JSON.parse(cutOffs)), hasOlder }),
+    [messages, cutOffs, hasOlder]
+  )
   const rowOf = useCallback(
     (key: string) =>
       scrollRef.current?.querySelector<HTMLElement>(`[data-group-turn="${CSS.escape(key)}"]`) ??
       null,
     [scrollRef]
   )
-  return useChatUnread({
-    chatKey: marks ? `group:${roomId}` : null,
+  const writing = useMemo(() => writingTurn(messages, sessions), [messages, sessions])
+  const tracked = useChatUnread({
+    chatKey,
     chat,
     isShowing: isVisible,
     scrollRef,
@@ -86,4 +110,19 @@ export function useGroupUnread({
     },
     placeOf: ({ id }) => groupPlaceOf(messages, id)
   })
+  useWatchedReply({
+    chatKey,
+    isShowing: isVisible,
+    running: writing,
+    unread: tracked.unread,
+    scrollRef,
+    rowOf,
+    sizeOf: (key) => {
+      const turn = messages
+        .flatMap(({ turns }) => turns)
+        .find(({ operationId }) => operationId === key)
+      return turn ? turnTextSize(turn, sessions) : null
+    }
+  })
+  return tracked
 }
