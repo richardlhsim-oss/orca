@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useWindowActive } from '@/lib/window-activity/use-window-active'
 import { nativeChatDockFade } from '@/components/native-chat/appearance/native-chat-dock-fade'
 import { saveStorageSoon } from '../storage/save-storage-soon'
@@ -12,7 +12,7 @@ import {
   saveWatched
 } from './watched-reply'
 
-const LOOK_EVERY_MS = 250
+const LOOK_AFTER_MS = 250
 const EDGE_TOLERANCE_PX = 8
 const THIS_RUN = Date.now()
 
@@ -59,10 +59,11 @@ export function useWatchedReply({
   })
   useEffect(() => settleEarlierRun(), [shownChat, running, unread])
 
+  const size = reading && running !== null ? sizeOf(running) : null
+  const timer = useRef(0)
   const look = useEffectEvent(() => {
     const scroller = scrollRef.current
-    const size = running === null ? null : sizeOf(running)
-    if (shownChat === null || running === null || !scroller || size === null) {
+    if (shownChat === null || running === null || size === null || !scroller) {
       return
     }
     const view = scroller.getBoundingClientRect()
@@ -73,17 +74,38 @@ export function useWatchedReply({
     if (watched && saveWatched(shownChat, watched)) {
       saveStorageSoon()
     }
+    // Until all of it has been on screen long enough; then only new text or a scroll looks again.
+    if (isEndOnScreen && (!watched || watched.recent > 0)) {
+      lookSoon()
+    }
+  })
+  const lookSoon = useEffectEvent(() => {
+    timer.current ||= window.setTimeout(() => {
+      timer.current = 0
+      look()
+    }, LOOK_AFTER_MS)
   })
   useEffect(() => {
-    if (!reading || running === null) {
+    if (size !== null) {
+      lookSoon()
+    }
+  }, [size])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!reading || running === null || !scroller) {
       return
     }
-    const timer = window.setInterval(() => look(), LOOK_EVERY_MS)
+    const onScroll = (): void => lookSoon()
     const onLeave = (): void => look()
+    scroller.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('pagehide', onLeave)
     return () => {
-      window.clearInterval(timer)
+      scroller.removeEventListener('scroll', onScroll)
       window.removeEventListener('pagehide', onLeave)
+      window.clearTimeout(timer.current)
+      timer.current = 0
+      watch('', 0, false, performance.now())
     }
-  }, [reading, running])
+  }, [reading, running, scrollRef, watch])
 }
