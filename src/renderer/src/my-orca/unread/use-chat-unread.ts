@@ -27,10 +27,19 @@ const MAX_CATCH_UP_PAGES = 100
 const COVERED_AGAIN_MS = 1000
 const NOTHING: readonly UnreadMessage[] = []
 
-/** Another page or a dialog lies over the row's end; a floating button hides only a part of it. */
-function isCovered(scroller: HTMLElement, { left, right, bottom }: DOMRect): boolean {
+/** Where a message's text ends: its line of time and buttons may already stand in the fade. */
+function endOf(row: HTMLElement): number {
+  const { bottom } = row.getBoundingClientRect()
+  const controls = [...row.querySelectorAll('[data-native-chat-reply-actions]')]
+    .at(-1)
+    ?.getBoundingClientRect()
+  return controls?.height && controls.bottom >= bottom - EDGE_TOLERANCE_PX ? controls.top : bottom
+}
+
+/** Another page or a dialog lies over the message's end; a floating button hides only a part of it. */
+function isCovered(scroller: HTMLElement, { left, right }: DOMRect, end: number): boolean {
   return [left + 8, (left + right) / 2, right - 8].every((x) => {
-    const top = document.elementFromPoint(x, bottom - EDGE_TOLERANCE_PX - 1)
+    const top = document.elementFromPoint(x, end - EDGE_TOLERANCE_PX - 1)
     return top !== null && !scroller.contains(top)
   })
 }
@@ -129,9 +138,11 @@ export function useChatUnread({
     const onScreen = new Set<string>()
     let hasCovered = false
     for (const key of [...unread.map((message) => message.key), ...readAhead]) {
-      const row = rowOf(key)?.getBoundingClientRect()
-      if (row && row.height > 0 && row.bottom > view.top && row.bottom <= bottom) {
-        if (isCovered(scroller, row)) {
+      const row = rowOf(key)
+      const box = row?.getBoundingClientRect()
+      const end = row ? endOf(row) : 0
+      if (box && box.height > 0 && end > view.top && end <= bottom) {
+        if (isCovered(scroller, box, end)) {
           hasCovered = true
         } else {
           onScreen.add(key)

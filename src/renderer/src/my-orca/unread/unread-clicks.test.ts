@@ -230,6 +230,21 @@ it('reads a reply that came on screen without a scroll by the owner', () => {
   expect(chat.keys()).toEqual(['reply-0', 'reply-1', 'reply-2', 'reply-3'])
 })
 
+it('reads a reply whose text is on screen while its line of time and buttons is not', () => {
+  const chat = openChat()
+  const row = document.querySelector('[data-native-chat-row-key="reply-0"]')
+  const controls = document.createElement('div')
+  controls.setAttribute('data-native-chat-reply-actions', '')
+  controls.getBoundingClientRect = () =>
+    new DOMRect(0, (row?.getBoundingClientRect().bottom ?? 0) - 20, 700, 20)
+  row?.append(controls)
+  chat.ownerScrollsTo(startOf('reply-0') + 60 - VIEW - 35, 1100)
+  expect(chat.keys()).toEqual(ALL)
+  chat.ownerScrollsTo(startOf('reply-0') + 60 - VIEW - 15, 1100)
+  expect(chat.keys()).toEqual(ALL.slice(1))
+  chat.close()
+})
+
 it('reads nothing while the window is not focused, and starts counting again after', () => {
   const chat = openChat()
   chat.appMovesTo(startOf('ask-3'), 800)
