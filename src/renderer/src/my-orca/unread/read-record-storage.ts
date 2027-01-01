@@ -1,3 +1,4 @@
+import { saveStorageSoon } from '../storage/save-storage-soon'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import type { ReadOrder, ReadRecord, UnreadMessage } from './read-position'
 
@@ -57,9 +58,26 @@ export function saveReadRecord(
   } catch {
     return
   }
+  saveStorageSoon()
   if (isNew) {
     dropOldest(storage)
   }
+}
+
+/** What was read before the chat's history was replaced, as a rewind does: it starts a new journal. */
+export function loadEarlierJournalRecord(
+  chatKey: string,
+  storage: Storage = localStorage
+): ReadRecord | null {
+  const chat = /^[^:]*:[^:]+:[^:]*:/.exec(chatKey)?.[0]
+  if (!chat || chatKey.startsWith('group:')) {
+    return null
+  }
+  const [latest] = recordKeys(storage)
+    .filter((key) => key.startsWith(PREFIX + chat))
+    .flatMap((key) => parse(storage.getItem(key)) ?? [])
+    .toSorted((left, right) => right.savedAt - left.savedAt)
+  return latest ?? null
 }
 
 /** Another window read or received something in this chat. */
@@ -73,10 +91,14 @@ export function onReadRecordChanged(chatKey: string, listener: () => void): () =
   return () => window.removeEventListener('storage', onStorage)
 }
 
-function dropOldest(storage: Storage): void {
-  const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
+function recordKeys(storage: Storage): string[] {
+  return Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
     (key): key is string => key?.startsWith(PREFIX) === true
   )
+}
+
+function dropOldest(storage: Storage): void {
+  const keys = recordKeys(storage)
   if (keys.length <= KEPT_CHATS) {
     return
   }

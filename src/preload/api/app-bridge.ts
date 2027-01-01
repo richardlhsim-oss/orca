@@ -54,6 +54,7 @@ export const appApi = {
     ipcRenderer.invoke('app:getFeatureWallAssetBaseUrl'),
   getLocalHostname: (): Promise<string> => ipcRenderer.invoke('app:getLocalHostname'),
   usesTwelveHourClock: (): Promise<boolean> => ipcRenderer.invoke('app:usesTwelveHourClock'),
+  saveWebStorageNow: (): Promise<void> => ipcRenderer.invoke('app:saveWebStorageNow'),
   setWindowMaterialSuppressed: (suppressed: boolean): Promise<void> =>
     ipcRenderer.invoke('app:setWindowMaterialSuppressed', suppressed),
   relaunch: (): Promise<void> =>

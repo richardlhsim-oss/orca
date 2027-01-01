@@ -16,6 +16,8 @@ export type LoadedChat = {
   oldest: ReadOrder | null
   /** Where the turn still running begins: its reply is not finished, so nothing past here is settled. */
   openFrom: ReadOrder | null
+  /** Its replies so far: not counted yet, but the owner may read them already. */
+  running?: readonly string[]
   hasOlder: boolean
 }
 
@@ -46,13 +48,33 @@ export function firstReadRecord({ own, oldest, hasOlder }: LoadedChat): ReadReco
   return { through: newest(own, start), seen: [], unread: [] }
 }
 
+/** A replaced history repeats messages at new positions: only what was unread before still is. */
+export function nextJournalRecord(chat: LoadedChat, earlier: ReadRecord): ReadRecord {
+  const unread = new Set(earlier.unread.map(({ key }) => key))
+  const start = firstReadRecord(chat)
+  return {
+    through: newest(
+      chat.messages.map(({ at }) => at),
+      start.through
+    ),
+    seen: [],
+    unread: chat.messages.filter(({ key }) => unread.has(key)).map(({ key, at }) => ({ key, at }))
+  }
+}
+
 /** Older messages the record does not know yet are still on the host. */
 export function hasUnreadGap({ oldest, hasOlder }: LoadedChat, { through }: ReadRecord): boolean {
   return hasOlder && oldest !== null && isAfter(oldest, through)
 }
 
-/** Every unread message, oldest first, loaded or not. */
+/** Every unread message, oldest first, loaded or not; except those a /clear took out of the chat. */
 export function unreadMessages(chat: LoadedChat, record: ReadRecord): readonly UnreadMessage[] {
+  const { oldest, hasOlder } = chat
+  const all = allUnread(chat, record)
+  return hasOlder || !oldest ? all : all.filter(({ at }) => !isAfter(oldest, at))
+}
+
+function allUnread(chat: LoadedChat, record: ReadRecord): readonly UnreadMessage[] {
   const read = new Set(record.seen)
   const known = new Set(record.unread.map(({ key }) => key))
   return [
@@ -81,11 +103,12 @@ export function settleRecord(chat: LoadedChat, record: ReadRecord): ReadRecord {
   const passed = new Set(settled.map(({ key }) => key))
   return {
     through,
-    unread: unreadMessages({ ...chat, messages: settled }, record).map(({ key, at }) => ({
+    unread: allUnread({ ...chat, messages: settled }, record).map(({ key, at }) => ({
       key,
       at
     })),
-    seen: record.seen.filter((key) => !passed.has(key))
+    // With no turn running, everything that could be read ahead is settled.
+    seen: chat.openFrom ? record.seen.filter((key) => !passed.has(key)) : []
   }
 }
 

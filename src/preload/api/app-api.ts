@@ -37,6 +37,8 @@ export type AppApi = {
   getLocalHostname: () => Promise<string>
   /** This computer's own 12 or 24-hour setting; absent in the web client. */
   usesTwelveHourClock?: () => Promise<boolean>
+  /** Puts localStorage on disk now; Chromium itself can take a minute. Absent in the web client. */
+  saveWebStorageNow?: () => Promise<void>
   /** Drops macOS vibrancy while an opaque theme image covers it; no-op otherwise. */
   setWindowMaterialSuppressed: (suppressed: boolean) => Promise<void>
   /** Uses app.exit(0), bypassing normal quit handling. */

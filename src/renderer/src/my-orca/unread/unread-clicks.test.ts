@@ -9,7 +9,14 @@ vi.mock('@/lib/window-activity/use-window-active', () => ({ useWindowActive: () 
 
 const VIEW = 600
 
-type Row = { id: string; height: number; role: 'user' | 'assistant'; endsResponse?: boolean }
+type Row = {
+  id: string
+  height: number
+  role: 'user' | 'assistant'
+  endsResponse?: boolean
+  /** Its turn is still running. */
+  working?: boolean
+}
 
 /** Each turn: the owner's message, a progress line, then the reply. */
 const REPLY_HEIGHTS = [60, 1500, 80, 60, 700, 90, 60, 1100]
@@ -20,7 +27,7 @@ const ROWS: Row[] = REPLY_HEIGHTS.flatMap((height, turn): Row[] => [
 ])
 
 function slotsOf(rows: readonly Row[]): NativeChatTranscriptSlot[] {
-  return rows.map(({ id, role, endsResponse }) => {
+  return rows.map(({ id, role, endsResponse, working = false }) => {
     const slot = {
       kind: 'message',
       message: {
@@ -32,7 +39,7 @@ function slotsOf(rows: readonly Row[]): NativeChatTranscriptSlot[] {
         journalPosition: { sequence: ROWS.findIndex((row) => row.id === id) + 10, index: 0 }
       },
       turnKey: 'turn',
-      activeTurnIsWorking: false,
+      activeTurnIsWorking: working,
       drawsMessage: true,
       endsResponse
     }
@@ -82,7 +89,12 @@ const keyOf = (entry: unknown): unknown =>
 const messagesOf = (slots: readonly NativeChatTranscriptSlot[]): NativeChatMessage[] =>
   slots.flatMap((slot) => (slot.kind === 'message' ? [slot.message] : []))
 
-function openChat(rows: readonly Row[] = ROWS, hasOlder = false, folded?: NativeChatMessage) {
+function openChat(
+  rows: readonly Row[] = ROWS,
+  hasOlder = false,
+  folded?: NativeChatMessage,
+  chatKey = 'chat'
+) {
   const { scroller, scrollTo } = drawChat()
   const scrollRef = { current: scroller }
   const slots = slotsOf(rows)
@@ -94,7 +106,7 @@ function openChat(rows: readonly Row[] = ROWS, hasOlder = false, folded?: Native
   const options = {
     slots,
     conversation,
-    chatKey: 'chat',
+    chatKey,
     hasJournal: true,
     hasOlder,
     isShowing: true,
@@ -110,6 +122,11 @@ function openChat(rows: readonly Row[] = ROWS, hasOlder = false, folded?: Native
   return {
     keys,
     hook: () => view.result.current,
+    becomes: (next: readonly Row[]) => {
+      const nextSlots = slotsOf(next)
+      view.rerender({ ...options, slots: nextSlots, conversation: messagesOf(nextSlots) })
+      wait(50)
+    },
     /** As the button does: take the next one and bring its first line to the top. */
     click: () => {
       const id = String(keys()[0])
@@ -211,4 +228,34 @@ it('counts a reply the next message of the owner cut off, but not a progress lin
     blocks: [{ type: 'tool-call', name: 'Read', input: {} }]
   }
   expect(openChat(turn, false, step).keys()).toEqual(['progress-1', 'reply-2'])
+})
+
+it('keeps a reply read that was read while its turn was still running', () => {
+  const upTo = (count: number, working: boolean): Row[] =>
+    ROWS.slice(0, count).map((row, index) => (index > 3 ? { ...row, working } : row))
+  const chat = openChat(upTo(10, true))
+  expect(chat.keys()).toEqual(['reply-0'])
+  chat.ownerScrollsTo(startOf('ask-2'), 1200)
+  chat.becomes(upTo(10, false))
+  expect(chat.keys()).toEqual(['reply-0', 'reply-1'])
+})
+
+it('keeps what was read after a /clear when the tab opens again', () => {
+  const key = (clears: number): string => `claude:session::journal:${clears}`
+  localStorage.setItem(
+    `my-orca.read:${key(0)}`,
+    JSON.stringify({ through: [10, 0], seen: [], savedAt: 1 })
+  )
+  const cleared = openChat(ROWS, false, undefined, key(1))
+  cleared.click()
+  cleared.close()
+  expect(openChat(ROWS, false, undefined, key(0)).keys()).toEqual(ALL.slice(1))
+})
+
+it('keeps what was read when a rewind starts a new journal', () => {
+  const before = openChat(ROWS, false, undefined, 'claude:session::journal:0')
+  expect(before.keys()).toEqual(['reply-7'])
+  before.click()
+  before.close()
+  expect(openChat(ROWS, false, undefined, 'claude:session::context-v1:b2:0').keys()).toEqual([])
 })

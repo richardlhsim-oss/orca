@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest'
 import { loadReadRecord, saveReadRecord } from './read-record-storage'
 
 function memoryStorage(): Storage {
@@ -45,5 +46,13 @@ describe('read record storage', () => {
     storage.setItem('my-orca.read:chat-b', '{"through":["1",0],"seen":[],"savedAt":1}')
     expect(loadReadRecord('chat-a', storage)).toBeNull()
     expect(loadReadRecord('chat-b', storage)).toBeNull()
+  })
+
+  it('puts a read message on disk at once, so a killed app keeps it', async () => {
+    const saveWebStorageNow = vi.fn(async () => {})
+    vi.stubGlobal('api', { app: { saveWebStorageNow } })
+    saveReadRecord('chat-a', { through: [7, 2], seen: [], unread: [] }, memoryStorage())
+    await vi.waitFor(() => expect(saveWebStorageNow).toHaveBeenCalled())
+    vi.unstubAllGlobals()
   })
 })

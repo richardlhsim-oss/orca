@@ -6,11 +6,14 @@ import {
   hasUnreadGap,
   markRead,
   markUnread,
+  nextJournalRecord,
   settleRecord,
   unreadMessages,
   type LoadedChat,
+  type ReadRecord,
   type UnreadMessage
 } from './read-position'
+import { loadEarlierJournalRecord } from './read-record-storage'
 import { readRecordOf, useReadRecord, writeReadRecord } from './read-records'
 import { createReadingByHand } from './reading-by-hand'
 
@@ -63,7 +66,11 @@ export function useChatUnread({
     const known = readRecordOf(chatKey)
     // My Orca 1 could start a new chat's record at a clock time, past every message to come.
     const isUsable = known && !(known.through[0] > 1e11 && chat.oldest[0] < 1e11)
-    writeReadRecord(chatKey, settleRecord(chat, isUsable ? known : firstReadRecord(chat)))
+    const first = (): ReadRecord => {
+      const earlier = known ? null : loadEarlierJournalRecord(chatKey)
+      return earlier ? nextJournalRecord(chat, earlier) : firstReadRecord(chat)
+    }
+    writeReadRecord(chatKey, settleRecord(chat, isUsable ? known : first()))
   }, [chat, chatKey, isShowing])
 
   const unread = useMemo(() => (record ? unreadMessages(chat, record) : NOTHING), [chat, record])
@@ -97,7 +104,8 @@ export function useChatUnread({
     const view = scroller.getBoundingClientRect()
     const bottom = view.bottom - nativeChatDockFade(scroller) + EDGE_TOLERANCE_PX
     const onScreen = new Set<string>()
-    for (const { key } of unread) {
+    const readAhead = chat.running?.filter((key) => !record?.seen.includes(key)) ?? []
+    for (const key of [...unread.map((message) => message.key), ...readAhead]) {
       const row = rowOf(key)?.getBoundingClientRect()
       if (row && row.height > 0 && row.bottom > view.top && row.bottom <= bottom) {
         onScreen.add(key)
@@ -143,7 +151,7 @@ export function useChatUnread({
       lookAgain.current = () => {}
     }
   }, [reading, scrollRef])
-  useEffect(() => lookAgain.current(), [unread])
+  useEffect(() => lookAgain.current(), [unread, chat.running])
   // Coming back to a chat puts it on screen; the owner did not scroll there.
   useEffect(() => (enabled ? hand.away : undefined), [enabled, hand])
 

@@ -37,6 +37,7 @@ export function chatUnreadUnits(
 } {
   const messages: UnreadMessage[] = []
   const own: ReadOrder[] = []
+  const running: string[] = []
   let oldest: ReadOrder | null = null
   let openFrom: ReadOrder | null = null
   const earlier = (left: ReadOrder | null, right: ReadOrder): ReadOrder =>
@@ -59,7 +60,14 @@ export function chatUnreadUnits(
     }
     if (message.role !== 'user' && slot.activeTurnIsWorking) {
       openFrom = earlier(openFrom, at)
+      if (slot.drawsMessage && nativeChatRowRendersProse(message)) {
+        running.push(nativeChatSlotKey(slot))
+      }
       continue
+    }
+    if (message.queued) {
+      // The agent takes it in at a later place; settling it here would count it again there.
+      openFrom = earlier(openFrom, at)
     }
     if (!slot.drawsMessage) {
       continue
@@ -86,5 +94,12 @@ export function chatUnreadUnits(
     nativeChatRowRendersProse(last.message)
       ? nativeChatSlotKey(last)
       : null
-  return { messages, own, oldest, openFrom, writing }
+  return {
+    messages,
+    own,
+    oldest,
+    openFrom,
+    running: running.filter((key) => key !== writing),
+    writing
+  }
 }

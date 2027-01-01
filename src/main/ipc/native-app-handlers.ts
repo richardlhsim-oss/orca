@@ -42,6 +42,7 @@ const NATIVE_APP_IPC_CHANNELS = [
   'app:getFeatureWallAssetBaseUrl',
   'app:getLocalHostname',
   'app:usesTwelveHourClock',
+  'app:saveWebStorageNow',
   'app:getIdentity',
   'wsl:resolveMappedDrivePath',
   'wsl:resolveDriveMountPaths',
@@ -131,6 +132,7 @@ export function registerNativeAppHandlers(
   ipcMain.handle('app:usesTwelveHourClock', async (): Promise<boolean> =>
     (await import('../my-orca/pc-clock')).pcUsesTwelveHourClock()
   )
+  ipcMain.handle('app:saveWebStorageNow', (event): void => event.sender.session.flushStorageData())
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)
     return {

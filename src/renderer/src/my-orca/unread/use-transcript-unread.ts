@@ -16,6 +16,11 @@ import { useChatUnread, type ChatUnread } from './use-chat-unread'
 
 function noop(): void {}
 
+/** The /clears a tab has seen end its key, and a reopened tab counts them from 0 again. */
+function withoutClearCount(chatKey: string | null): string | null {
+  return chatKey?.replace(/:\d+$/, ':0') ?? null
+}
+
 /** Stands in for the official new-rows marker: the same line, above the oldest unread message. */
 export function useTranscriptUnread({
   slots,
@@ -51,10 +56,10 @@ export function useTranscriptUnread({
     () => chatUnreadUnits(laidOut, hasJournal, cutOff),
     [laidOut, hasJournal, cutOff]
   )
-  const { messages, own, oldest, openFrom } = loaded
+  const { messages, own, oldest, openFrom, running } = loaded
   const chat = useMemo(
-    () => ({ messages, own, oldest, openFrom, hasOlder }),
-    [messages, own, oldest, openFrom, hasOlder]
+    () => ({ messages, own, oldest, openFrom, running, hasOlder }),
+    [messages, own, oldest, openFrom, running, hasOlder]
   )
   const rowOf = useCallback(
     (key: string): HTMLElement | null => {
@@ -70,7 +75,7 @@ export function useTranscriptUnread({
     [scrollRef, slots]
   )
   const tracked = useChatUnread({
-    chatKey: marks ? chatKey : null,
+    chatKey: marks ? withoutClearCount(chatKey) : null,
     chat,
     isShowing,
     scrollRef,
