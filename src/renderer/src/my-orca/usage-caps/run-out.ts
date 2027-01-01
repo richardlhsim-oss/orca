@@ -1,8 +1,12 @@
 import type { RateLimitWindow } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import { clampUsedPercent } from '#shared/agent-usage/display/usage-percentage-display'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
 
 const MINUTE_MS = 60_000
+
+/** Antigravity's figure counts as 100 from 99.5 on, so that accounts are switched in time. */
+export function exactUsedPercent(window: RateLimitWindow & { exactPercent?: number }): number {
+  return window.exactPercent ?? window.usedPercent
+}
 
 export type RunOut =
   | { kind: 'runs-out'; at: number }
@@ -12,10 +16,10 @@ export type RunOut =
 /** When a cap is used up if its use goes on as it has since the window started. Counted from when the
  *  figure was fetched: it says nothing about the time after that. */
 export function capRunOut(window: RateLimitWindow, fetchedAt: number): RunOut {
-  const used = Number.isFinite(window.usedPercent) ? window.usedPercent : 0
+  const exact = exactUsedPercent(window)
+  const used = Number.isFinite(exact) ? exact : 0
   const resetsAt = validResetAt(window.resetsAt)
-  // As the bar says it, which rounds.
-  if (clampUsedPercent(used) >= 100) {
+  if (used >= 100) {
     return { kind: 'spent' }
   }
   if (used <= 0) {

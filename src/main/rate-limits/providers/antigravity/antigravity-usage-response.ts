@@ -106,7 +106,7 @@ function parseBucket(
     return null
   }
   const exact = Math.min(100, Math.max(0, Math.round((1 - fraction) * 10_000) / 100))
-  // The run-out time needs the exact figure; what counts as used up stays as it was.
+  // The run-out time needs the exact figure; when accounts are switched stays as it was.
   const usedPercent = exact >= 99.5 ? 100 : exact
   const windowName = readString(raw.name)
   return {
@@ -116,6 +116,7 @@ function parseBucket(
     group: groupName,
     ...(windowName ? { windowName } : {}),
     usedPercent,
+    ...(usedPercent === exact ? {} : { exactPercent: exact }),
     // Preserve unknown-window quota as a named bucket; RateLimitWindow requires numeric duration.
     windowMinutes: windowMinutesFor(readString(raw.window)) ?? 0,
     resetsAt: parseResetsAt(raw.reset_time),

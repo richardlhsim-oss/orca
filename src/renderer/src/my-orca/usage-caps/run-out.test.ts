@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { capPace } from './cap-pace'
 import { capRunOut } from './run-out'
 
 const HOUR = 3_600_000
@@ -33,6 +34,18 @@ it('goes by the exact percentage, not the rounded one', () => {
     kind: 'runs-out',
     at: Date.UTC(2027, 0, 4, 22, 40)
   })
+})
+
+it('says used up only when nothing is left', () => {
+  // Three quarters of the 5 hours gone with 99.6% used: 54 seconds more.
+  const window = cap(99.6, 1.25, 300)
+  const runOut = capRunOut(window, fetchedAt)
+  expect(runOut.kind === 'runs-out' && Math.round((runOut.at - fetchedAt) / 1000)).toBe(54)
+  expect(capPace(window, fetchedAt).tone).not.toBe('spent')
+  expect(capPace(cap(100, 1.25, 300), fetchedAt).tone).toBe('spent')
+  // Antigravity's own figure already says 100 here.
+  const rounded = { ...cap(100, 1.25, 300), exactPercent: 99.6 }
+  expect(capRunOut(rounded, fetchedAt)).toEqual(capRunOut(window, fetchedAt))
 })
 
 it('says how much is used by the reset when the cap lasts', () => {

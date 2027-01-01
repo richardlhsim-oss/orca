@@ -5,6 +5,7 @@ import type {
 import { isGroupedUsagePool } from '#shared/agent-usage/display/grouped-usage-pool'
 import { clampUsedPercent } from '#shared/agent-usage/display/usage-percentage-display'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
+import { exactUsedPercent } from './run-out'
 
 const DAY_MINUTES = 24 * 60
 const HOUR_MINUTES = 60
@@ -71,7 +72,7 @@ export function capPace(window: RateLimitWindow, now: number): CapPace {
     const started = Math.floor((window.windowMinutes - left) / stepMinutes) + 1
     step = { number: Math.min(total, Math.max(1, started)), total, isDay }
   }
-  if (used >= 100) {
+  if (exactUsedPercent(window) >= 100) {
     return { tone: 'spent', step }
   }
   if (!step) {
