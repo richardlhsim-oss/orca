@@ -16,7 +16,7 @@ import {
   type UnreadMessage
 } from './read-position'
 import { loadEarlierJournalRecord } from './read-record-storage'
-import { offerReadUpTo } from './read-up-to'
+import { offerReadUpTo, type ClickedRow } from './read-up-to'
 import { readRecordOf, useReadRecord, writeReadRecord } from './read-records'
 import { createReadingByHand } from './reading-by-hand'
 
@@ -57,8 +57,8 @@ export function useChatUnread({
   rowOf: (key: string) => HTMLElement | null
   /** Reads older messages; false when there are none to read now. */
   loadOlder: (isCaughtUp: () => boolean) => Promise<boolean>
-  /** Where a message stands, and what the chat shows below it; null for one not in the chat yet. */
-  placeOf: (messageId: string) => {
+  /** Where a row stands, and what the chat shows below it; null for one it does not know. */
+  placeOf: (row: ClickedRow) => {
     at: ReadOrder
     isLater: (message: UnreadMessage) => boolean
   } | null
@@ -164,9 +164,12 @@ export function useChatUnread({
   // Coming back to a chat puts it on screen; the owner did not scroll there.
   useEffect(() => (enabled ? hand.away : undefined), [enabled, hand])
 
-  const readUpTo = useEffectEvent((messageId: string): (() => void) | null => {
-    const place = placeOf(messageId)
-    return !place || unread.every(place.isLater)
+  const readUpTo = useEffectEvent((row: ClickedRow): (() => void) | null | undefined => {
+    const place = placeOf(row)
+    if (!place) {
+      return undefined
+    }
+    return unread.every(place.isLater)
       ? null
       : () => {
           const known = chatKey === null ? null : readRecordOf(chatKey)
@@ -177,7 +180,7 @@ export function useChatUnread({
   })
   useEffect(() => {
     const scroller = scrollRef.current
-    return enabled && scroller ? offerReadUpTo(scroller, (id) => readUpTo(id)) : undefined
+    return enabled && scroller ? offerReadUpTo(scroller, (row) => readUpTo(row)) : undefined
   }, [enabled, scrollRef])
 
   const takeNext = useCallback((): UnreadMessage | null => {

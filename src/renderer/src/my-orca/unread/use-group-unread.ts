@@ -84,6 +84,6 @@ export function useGroupUnread({
       await new Promise((resolve) => window.setTimeout(resolve, ASK_AGAIN_MS))
       return true
     },
-    placeOf: (rowId) => groupPlaceOf(messages, rowId)
+    placeOf: ({ id }) => groupPlaceOf(messages, id)
   })
 }

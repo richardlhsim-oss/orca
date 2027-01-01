@@ -78,7 +78,7 @@ export function readNativeChatContextMenuTarget(
         ?.closest('[data-native-chat-code-block]')
         ?.querySelector('[data-native-chat-code-content]')?.textContent || null,
     messageText,
-    readUpTo: element && messageId ? readUpToAt(element, messageId) : undefined,
+    readUpTo: element ? readUpToAt(element) : undefined,
     rewindItemId:
       element
         ?.closest('[data-native-chat-rewind-item]')

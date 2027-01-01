@@ -82,8 +82,12 @@ export function useTranscriptUnread({
     scrollRef,
     rowOf,
     loadOlder,
-    placeOf: (messageId) => {
-      const message = conversation.find(({ id }) => id === messageId)
+    placeOf: ({ id, isWhole }) => {
+      const slot = isWhole ? slots[nativeChatSlotIndexOf(slots, id)] : undefined
+      // A fold's own row stands for all of its messages, oldest first.
+      const message =
+        (slot?.kind === 'message' && slot.updates?.at(-1)) ||
+        conversation.find((other) => other.id === id)
       const at = message && arrivedAt(message, hasJournal)
       return at ? { at, isLater: (other) => compareReadOrder(other.at, at) > 0 } : null
     }
