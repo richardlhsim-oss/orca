@@ -29,8 +29,6 @@ export type NativeChatTranscriptScrollOptions = {
   unreadStarts?: () => readonly MessageStart[]
   /** Where the row with this key begins, also while it is not drawn. */
   startOfRow?: (key: string) => number | undefined
-  /** The app moved the view, by this much. */
-  onAppScroll?: (distance: number) => void
 }
 
 export type NativeChatTranscriptScroll = {

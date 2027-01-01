@@ -30,10 +30,9 @@ export function useGroupPlace(stopLoading: () => void) {
       onReaderScroll: (gesture?: ReaderGesture) => {
         stopLoading()
         if (gesture) {
-          tracked.current?.unread.ownerScrolled()
+          tracked.current?.unread.ownerMoved()
         }
       },
-      onAppScroll: (distance: number) => tracked.current?.unread.appScrolled(distance),
       onStay: () => tracked.current?.noteSend(),
       unreadStarts: () => (tracked.current ? startsOf(tracked.current) : [])
     }),

@@ -5,7 +5,10 @@ import type { NativeChatTranscriptSlot } from '@/components/native-chat/conversa
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { useTranscriptUnread } from './use-transcript-unread'
 
-vi.mock('@/lib/window-activity/use-window-active', () => ({ useWindowActive: () => true }))
+const focus = vi.hoisted(() => ({ isActive: true }))
+vi.mock('@/lib/window-activity/use-window-active', () => ({
+  useWindowActive: () => focus.isActive
+}))
 
 const VIEW = 600
 
@@ -139,13 +142,18 @@ function openChat(
       })
       wait(3000)
     },
-    appMovesTo: (top: number) => {
+    appMovesTo: (top: number, ms: number) => {
       act(() => scrollTo(top))
-      wait(3000)
+      wait(ms)
+    },
+    focuses: (isActive: boolean, ms: number) => {
+      focus.isActive = isActive
+      view.rerender(options)
+      wait(ms)
     },
     ownerScrollsTo: (top: number, ms: number) => {
       act(() => {
-        view.result.current.ownerScrolled()
+        view.result.current.ownerMoved()
         scrollTo(top)
       })
       wait(ms)
@@ -161,6 +169,7 @@ const ALL = REPLY_HEIGHTS.map((_, turn) => `reply-${turn}`)
 
 beforeEach(() => {
   vi.useFakeTimers()
+  focus.isActive = true
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -191,9 +200,11 @@ it('counts replies only, and each click takes exactly one off, oldest first', ()
   }
 })
 
-it('keeps the count through movement by the app, a restart and unloaded messages', () => {
+it('keeps the count through messages passing by, a restart and unloaded messages', () => {
   const chat = openChat()
-  chat.appMovesTo(startOf('ask-2'))
+  for (const id of ['ask-2', 'ask-3', 'ask-5', 'ask-6']) {
+    chat.appMovesTo(startOf(id), 300)
+  }
   expect(chat.keys()).toEqual(ALL)
   chat.click()
   chat.close()
@@ -208,6 +219,50 @@ it('reads a message once its end has been on screen for a second after the owner
   expect(chat.keys()).toEqual(ALL)
   chat.ownerScrollsTo(startOf('ask-3'), 1200)
   expect(chat.keys()).toEqual(ALL.filter((id) => id !== 'reply-3'))
+})
+
+it('reads a reply that came on screen without a scroll by the owner', () => {
+  const chat = openChat(ROWS.slice(0, -3))
+  chat.appMovesTo(startOf('ask-7') - VIEW, 900)
+  const before = chat.keys()
+  chat.appMovesTo(startOf('ask-7') - VIEW + 20, 200)
+  expect(before).toContain('reply-6')
+  expect(chat.keys()).toEqual(['reply-0', 'reply-1', 'reply-2', 'reply-3'])
+})
+
+it('reads nothing while the window is not focused, and starts counting again after', () => {
+  const chat = openChat()
+  chat.appMovesTo(startOf('ask-3'), 800)
+  chat.focuses(false, 5000)
+  expect(chat.keys()).toEqual(ALL)
+  chat.focuses(true, 800)
+  expect(chat.keys()).toEqual(ALL)
+  chat.focuses(true, 400)
+  expect(chat.keys()).toEqual(ALL.filter((id) => id !== 'reply-3'))
+})
+
+it('reads nothing behind a page that lies over the chat, and reads it once that has gone', () => {
+  const chat = openChat()
+  const page = document.createElement('div')
+  let top: Element | null = page
+  const at = vi.spyOn(document, 'elementFromPoint').mockImplementation(() => top)
+  chat.appMovesTo(startOf('ask-3'), 5000)
+  expect(chat.keys()).toEqual(ALL)
+  top = null
+  chat.appMovesTo(startOf('ask-3'), 1200)
+  expect(chat.keys()).toEqual(ALL.filter((id) => id !== 'reply-3'))
+  at.mockRestore()
+})
+
+it('leaves the others on screen unread after a click until the owner moves', () => {
+  const chat = openChat()
+  chat.click()
+  chat.click()
+  chat.click()
+  const left = ALL.slice(3)
+  expect(chat.keys()).toEqual(left)
+  chat.ownerScrollsTo(startOf('reply-2'), 1200)
+  expect(chat.keys()).toEqual(left.filter((id) => id !== 'reply-3'))
 })
 
 it('counts a reply the next message of the owner cut off, but not a progress line', () => {

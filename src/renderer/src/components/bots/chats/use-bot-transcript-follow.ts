@@ -50,7 +50,6 @@ export function useBotTranscriptFollow({
   onStay?: () => void
   isLoaded?: boolean
   unreadStarts?: () => readonly MessageStart[]
-  onAppScroll?: (distance: number) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)

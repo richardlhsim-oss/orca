@@ -283,8 +283,7 @@ export function NativeChatMessageList({
     transcriptKey,
     isLoaded: slots.length > 0 && session.readCurrent !== false,
     unreadStarts: transcriptPlace.unreadStarts,
-    startOfRow: transcriptPlace.startOfRow,
-    onAppScroll: newRows.appScrolled
+    startOfRow: transcriptPlace.startOfRow
   })
   const { showJump, onScroll, scrollToBottom, scrollMessageToTop, readerLeavesEnd } =
     transcriptScroll
@@ -344,19 +343,19 @@ export function NativeChatMessageList({
     }
   })
   const { askForOlder } = historyRetention
-  const { ownerScrolled } = newRows
+  const { ownerMoved } = newRows
   const onReaderScroll = useCallback(
     (gesture?: ReaderGesture) => {
       navigation.beginNavigation()
       transcriptScroll.recordReaderScroll(gesture)
       if (gesture) {
-        ownerScrolled()
+        ownerMoved()
       }
       if (gesture && readerGestureDirection(gesture) !== 1) {
         askForOlder()
       }
     },
-    [navigation, transcriptScroll, askForOlder, ownerScrolled]
+    [navigation, transcriptScroll, askForOlder, ownerMoved]
   )
   const readerInput = useNativeChatReaderScrollInput(scrollRef, {
     onReaderScroll,
@@ -416,7 +415,10 @@ export function NativeChatMessageList({
             forwardedGesture={readerInput.forwardedGesture}
             // An older window's end isn't the latest, so the jump stays offered there.
             showJump={showJump || session.returnToLive !== undefined}
-            onJump={navigation.jumpToLatest}
+            onJump={() => {
+              ownerMoved()
+              navigation.jumpToLatest()
+            }}
             besideJump={
               isVisible && (
                 <>

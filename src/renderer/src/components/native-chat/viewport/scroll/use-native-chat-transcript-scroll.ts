@@ -51,8 +51,7 @@ export function useNativeChatTranscriptScroll({
   transcriptKey,
   isLoaded = true,
   unreadStarts,
-  startOfRow,
-  onAppScroll
+  startOfRow
 }: NativeChatTranscriptScrollOptions): NativeChatTranscriptScroll {
   const [showJumpState, setShowJumpState] = useState({ key: transcriptKey, value: false })
   const showJump = showJumpState.key === transcriptKey ? showJumpState.value : false
@@ -131,10 +130,9 @@ export function useNativeChatTranscriptScroll({
       } else {
         scrollToEnd()
       }
-      onAppScroll?.(Math.abs(element.scrollTop - before))
       return target.stops
     },
-    [onAppScroll, restoreScrollOffset, scrollRef, scrollToEnd, stops, unreadStarts]
+    [restoreScrollOffset, scrollRef, scrollToEnd, stops, unreadStarts]
   )
 
   const { clearForwardedScroll, observeForwardedMovement, forwardedGesture, deferPinIfForwarding } =
@@ -376,7 +374,6 @@ export function useNativeChatTranscriptScroll({
       onLeaveEnd?.()
       alignToViewportTop(element, edge, inset)
       announceLeftEnd(scrollRef.current)
-      onAppScroll?.(Number.POSITIVE_INFINITY)
       // Only a reader coming back lands a row by an inset; a folded member keeps clear of the top.
       if (
         edge !== 'start' ||
@@ -405,7 +402,6 @@ export function useNativeChatTranscriptScroll({
       followTo,
       hand,
       keepPlace,
-      onAppScroll,
       onLeaveEnd,
       onReturnToEnd,
       opening,

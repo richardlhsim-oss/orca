@@ -330,7 +330,10 @@ export function BotGroupChat({
               toolRunScroll={follow.toolRunScroll}
               forwardedGesture={follow.forwardedGesture}
               showJump={follow.showJump}
-              onJump={follow.jumpToLatest}
+              onJump={() => {
+                unread.ownerMoved()
+                follow.jumpToLatest()
+              }}
               besideJump={
                 <>
                   <SentNote isShown={isSentShown} />
