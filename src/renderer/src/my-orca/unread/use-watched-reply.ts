@@ -16,6 +16,19 @@ const LOOK_AFTER_MS = 250
 const EDGE_TOLERANCE_PX = 8
 const THIS_RUN = Date.now()
 
+/** Looks once in a moment, and again for as long as `look` asks for it. */
+function lookSoon(timer: React.RefObject<number>, look: () => boolean): void {
+  if (timer.current !== 0) {
+    return
+  }
+  timer.current = window.setTimeout(() => {
+    timer.current = 0
+    if (look()) {
+      lookSoon(timer, look)
+    }
+  }, LOOK_AFTER_MS)
+}
+
 /** Closing the app cuts a reply off, and the next start would count what the owner already watched as
  *  unread. Only for that: a reply that ends while the app runs follows the usual rules. */
 export function useWatchedReply({
@@ -61,10 +74,11 @@ export function useWatchedReply({
 
   const size = reading && running !== null ? sizeOf(running) : null
   const timer = useRef(0)
-  const look = useEffectEvent(() => {
+  /** True until all of it has been on screen long enough; then only new text or a scroll looks again. */
+  const look = useEffectEvent((): boolean => {
     const scroller = scrollRef.current
     if (shownChat === null || running === null || size === null || !scroller) {
-      return
+      return false
     }
     const view = scroller.getBoundingClientRect()
     const row = rowOf(running)?.getBoundingClientRect()
@@ -74,20 +88,11 @@ export function useWatchedReply({
     if (watched && saveWatched(shownChat, watched)) {
       saveStorageSoon()
     }
-    // Until all of it has been on screen long enough; then only new text or a scroll looks again.
-    if (isEndOnScreen && (!watched || watched.recent > 0)) {
-      lookSoon()
-    }
-  })
-  const lookSoon = useEffectEvent(() => {
-    timer.current ||= window.setTimeout(() => {
-      timer.current = 0
-      look()
-    }, LOOK_AFTER_MS)
+    return isEndOnScreen && (!watched || watched.recent > 0)
   })
   useEffect(() => {
     if (size !== null) {
-      lookSoon()
+      lookSoon(timer, () => look())
     }
   }, [size])
 
@@ -96,8 +101,8 @@ export function useWatchedReply({
     if (!reading || running === null || !scroller) {
       return
     }
-    const onScroll = (): void => lookSoon()
-    const onLeave = (): void => look()
+    const onScroll = (): void => lookSoon(timer, () => look())
+    const onLeave = (): void => void look()
     scroller.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('pagehide', onLeave)
     return () => {
