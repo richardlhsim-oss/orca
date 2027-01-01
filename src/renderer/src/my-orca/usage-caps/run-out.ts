@@ -12,9 +12,10 @@ export type RunOut =
 /** When a cap is used up if its use goes on as it has since the window started. Counted from when the
  *  figure was fetched: it says nothing about the time after that. */
 export function capRunOut(window: RateLimitWindow, fetchedAt: number): RunOut {
-  const used = clampUsedPercent(window.usedPercent)
+  const used = Number.isFinite(window.usedPercent) ? window.usedPercent : 0
   const resetsAt = validResetAt(window.resetsAt)
-  if (used >= 100) {
+  // As the bar says it, which rounds.
+  if (clampUsedPercent(used) >= 100) {
     return { kind: 'spent' }
   }
   if (used <= 0) {

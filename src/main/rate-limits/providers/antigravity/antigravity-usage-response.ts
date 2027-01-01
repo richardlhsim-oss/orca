@@ -105,7 +105,9 @@ function parseBucket(
   if (raw.disabled === true) {
     return null
   }
-  const usedPercent = Math.min(100, Math.max(0, Math.round((1 - fraction) * 100)))
+  const exact = Math.min(100, Math.max(0, Math.round((1 - fraction) * 10_000) / 100))
+  // The run-out time needs the exact figure; what counts as used up stays as it was.
+  const usedPercent = exact >= 99.5 ? 100 : exact
   const windowName = readString(raw.name)
   return {
     id,

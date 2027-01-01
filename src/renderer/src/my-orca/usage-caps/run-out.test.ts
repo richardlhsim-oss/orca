@@ -27,6 +27,14 @@ it('does the same for a 5-hour cap', () => {
   })
 })
 
+it('goes by the exact percentage, not the rounded one', () => {
+  // Half the week gone with 50.4% used: 82 hours and 40 minutes more, not the 84 left.
+  expect(capRunOut(cap(50.4, 84), fetchedAt)).toEqual({
+    kind: 'runs-out',
+    at: Date.UTC(2027, 0, 4, 22, 40)
+  })
+})
+
 it('says how much is used by the reset when the cap lasts', () => {
   expect(capRunOut(cap(31, 84), fetchedAt)).toEqual({ kind: 'lasts', usedAtReset: 62 })
   expect(capRunOut(cap(40, 3, 300), fetchedAt)).toEqual({ kind: 'lasts', usedAtReset: 100 })
