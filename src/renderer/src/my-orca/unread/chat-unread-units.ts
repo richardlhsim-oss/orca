@@ -10,7 +10,7 @@ import {
 } from './read-position'
 
 /** In a chat with a journal, a message without a place in it is still on its way there. */
-function arrivedAt(
+export function arrivedAt(
   { journalPosition, timestamp }: NativeChatMessage,
   hasJournal: boolean
 ): ReadOrder | null {

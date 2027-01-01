@@ -9,6 +9,7 @@ import {
   Search,
   Trash2
 } from 'lucide-react'
+import { MarkReadUpToHereItem } from '@/my-orca/unread/MarkReadUpToHereItem'
 import {
   useNativeChatRewindConfirm,
   useNativeChatSlackMirrorContext
@@ -107,6 +108,7 @@ export function NativeChatContextMenuTargetItems({
           {t('components.native-chat.reply.action', 'Reply')}
         </DropdownMenuItem>
       ) : null}
+      <MarkReadUpToHereItem readUpTo={target.readUpTo} />
       {rewindItemId && rewind ? (
         <NativeChatRewindMenuItem itemId={rewindItemId} rewind={rewind} />
       ) : null}

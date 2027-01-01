@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BotGroupMessage } from '#shared/bots/groups/bot-group'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
-import type { LoadedChat, ReadOrder } from './read-position'
+import type { LoadedChat, ReadOrder, UnreadMessage } from './read-position'
 import { useChatUnread, type ChatUnread } from './use-chat-unread'
 
 /** A scroll by the owner cancels the room's paging, so it is asked for again. */
@@ -27,6 +27,27 @@ export function groupUnreadUnits(
     oldest: first ? [first.createdAt, 0] : null,
     openFrom: null
   }
+}
+
+/** Replies stand below the post they answer, whenever they ended. */
+export function groupPlaceOf(
+  messages: readonly BotGroupMessage[],
+  rowId: string
+): { at: ReadOrder; isLater: (message: UnreadMessage) => boolean } | null {
+  const rows = messages.flatMap((message) => [
+    { id: message.id, at: message.createdAt },
+    ...message.turns.map(({ operationId, endedAt }) => ({
+      id: operationId,
+      at: endedAt ?? message.createdAt
+    }))
+  ])
+  const index = rows.findIndex(({ id }) => id === rowId)
+  const row = rows[index]
+  if (!row) {
+    return null
+  }
+  const below = new Set(rows.slice(index + 1).map(({ id }) => id))
+  return { at: [row.at, 0], isLater: ({ key }) => below.has(key) }
 }
 
 export function useGroupUnread({
@@ -62,6 +83,7 @@ export function useGroupUnread({
       loadUntil(isCaughtUp)
       await new Promise((resolve) => window.setTimeout(resolve, ASK_AGAIN_MS))
       return true
-    }
+    },
+    placeOf: (rowId) => groupPlaceOf(messages, rowId)
   })
 }

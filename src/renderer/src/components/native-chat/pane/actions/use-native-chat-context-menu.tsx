@@ -171,7 +171,8 @@ export function useNativeChatContextMenu({
     state.canPaste ||
     Boolean(target.quoteText ?? target.link ?? target.codeText ?? target.messageText) ||
     (target.rewindItemId !== null && rewind !== undefined) ||
-    target.slackPostedItemId !== null
+    target.slackPostedItemId !== null ||
+    target.readUpTo !== undefined
   const hasSessionItems = onFind !== undefined || showTerminalPaneActions
   const hasItems =
     hasEditItems || hasSessionItems || chatPane !== undefined || resolveOrcaSessionId !== undefined

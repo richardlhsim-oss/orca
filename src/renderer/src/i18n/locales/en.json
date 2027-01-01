@@ -37183,6 +37183,7 @@
       "title": "Open tabs"
     },
     "unread": {
+      "readUpToHere": "Mark as read up to here",
       "jump": "Go to the next unread message",
       "counting": "Go to the next unread message. Older ones are still loading.",
       "count": "{{value0}} unread",

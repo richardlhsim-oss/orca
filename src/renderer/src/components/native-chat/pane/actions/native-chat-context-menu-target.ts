@@ -1,3 +1,4 @@
+import { readUpToAt } from '@/my-orca/unread/read-up-to'
 import type { FileLinkActions } from '@/components/terminal-pane/links/files/terminal-file-link-actions'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
@@ -13,6 +14,7 @@ export type NativeChatContextMenuTarget = {
   codeText: string | null
   messageText: string | null
   rewindItemId: string | null
+  readUpTo?: (() => void) | null
   /** A message of the owner's posted to the chat's Slack thread, which Delete from Slack takes back. */
   slackPostedItemId: string | null
   /** The message a Reply would answer, and where in the chat it was right-clicked. */
@@ -76,6 +78,7 @@ export function readNativeChatContextMenuTarget(
         ?.closest('[data-native-chat-code-block]')
         ?.querySelector('[data-native-chat-code-content]')?.textContent || null,
     messageText,
+    readUpTo: element && messageId ? readUpToAt(element, messageId) : undefined,
     rewindItemId:
       element
         ?.closest('[data-native-chat-rewind-item]')

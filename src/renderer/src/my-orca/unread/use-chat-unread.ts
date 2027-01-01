@@ -5,15 +5,18 @@ import {
   firstReadRecord,
   hasUnreadGap,
   markRead,
+  markReadUpTo,
   markUnread,
   nextJournalRecord,
   settleRecord,
   unreadMessages,
   type LoadedChat,
+  type ReadOrder,
   type ReadRecord,
   type UnreadMessage
 } from './read-position'
 import { loadEarlierJournalRecord } from './read-record-storage'
+import { offerReadUpTo } from './read-up-to'
 import { readRecordOf, useReadRecord, writeReadRecord } from './read-records'
 import { createReadingByHand } from './reading-by-hand'
 
@@ -41,7 +44,8 @@ export function useChatUnread({
   isShowing,
   scrollRef,
   rowOf,
-  loadOlder
+  loadOlder,
+  placeOf
 }: {
   /** Null where nothing is tracked. */
   chatKey: string | null
@@ -53,6 +57,11 @@ export function useChatUnread({
   rowOf: (key: string) => HTMLElement | null
   /** Reads older messages; false when there are none to read now. */
   loadOlder: (isCaughtUp: () => boolean) => Promise<boolean>
+  /** Where a message stands, and what the chat shows below it; null for one not in the chat yet. */
+  placeOf: (messageId: string) => {
+    at: ReadOrder
+    isLater: (message: UnreadMessage) => boolean
+  } | null
 }): ChatUnread {
   const enabled = chatKey !== null && isShowing
   const reading = useWindowActive(enabled) && enabled
@@ -154,6 +163,22 @@ export function useChatUnread({
   useEffect(() => lookAgain.current(), [unread, chat.running])
   // Coming back to a chat puts it on screen; the owner did not scroll there.
   useEffect(() => (enabled ? hand.away : undefined), [enabled, hand])
+
+  const readUpTo = useEffectEvent((messageId: string): (() => void) | null => {
+    const place = placeOf(messageId)
+    return !place || unread.every(place.isLater)
+      ? null
+      : () => {
+          const known = chatKey === null ? null : readRecordOf(chatKey)
+          if (chatKey !== null && known) {
+            writeReadRecord(chatKey, markReadUpTo(chat, known, place))
+          }
+        }
+  })
+  useEffect(() => {
+    const scroller = scrollRef.current
+    return enabled && scroller ? offerReadUpTo(scroller, (id) => readUpTo(id)) : undefined
+  }, [enabled, scrollRef])
 
   const takeNext = useCallback((): UnreadMessage | null => {
     const known = chatKey === null ? null : readRecordOf(chatKey)

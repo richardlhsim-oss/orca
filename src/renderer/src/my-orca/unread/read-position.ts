@@ -122,6 +122,25 @@ export function markRead(record: ReadRecord, keys: ReadonlySet<string>): ReadRec
   return { ...record, unread, seen: [...record.seen, ...seen].slice(-MAX_SEEN) }
 }
 
+/** Reads a message and everything before it, loaded or not. `isLater` tells what the chat shows below it. */
+export function markReadUpTo(
+  chat: LoadedChat,
+  record: ReadRecord,
+  { at, isLater }: { at: ReadOrder; isLater: (message: UnreadMessage) => boolean }
+): ReadRecord {
+  const through = newest([at], record.through)
+  const readAhead = chat.messages.filter(
+    (message) => isAfter(message.at, through) && !isLater(message)
+  )
+  return {
+    through,
+    unread: unreadMessages(chat, record)
+      .filter(isLater)
+      .map(({ key, at: place }) => ({ key, at: place })),
+    seen: [...new Set([...record.seen, ...readAhead.map(({ key }) => key)])].slice(-MAX_SEEN)
+  }
+}
+
 export function markUnread(record: ReadRecord, message: UnreadMessage): ReadRecord {
   return {
     ...record,

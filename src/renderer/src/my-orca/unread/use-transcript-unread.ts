@@ -10,8 +10,9 @@ import { nativeChatTranscriptSlotRow } from '@/components/native-chat/viewport/n
 import { stageBesideStreamedText } from '#shared/agent-session/view/structured-agent-session-streamed-text-rows'
 import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
-import { chatUnreadUnits } from './chat-unread-units'
+import { arrivedAt, chatUnreadUnits } from './chat-unread-units'
 import { cutOffReplies } from './cut-off-replies'
+import { compareReadOrder } from './read-position'
 import { useChatUnread, type ChatUnread } from './use-chat-unread'
 
 function noop(): void {}
@@ -80,7 +81,12 @@ export function useTranscriptUnread({
     isShowing,
     scrollRef,
     rowOf,
-    loadOlder
+    loadOlder,
+    placeOf: (messageId) => {
+      const message = conversation.find(({ id }) => id === messageId)
+      const at = message && arrivedAt(message, hasJournal)
+      return at ? { at, isLater: (other) => compareReadOrder(other.at, at) > 0 } : null
+    }
   })
   const { unread } = tracked
   const index = nativeChatSlotIndexOf(slots, unread[0]?.key)
