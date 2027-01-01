@@ -57,8 +57,6 @@ export type RateLimitBucket = RateLimitWindow & {
   group?: string
   /** Window label reported by the provider when the duration is unknown. */
   windowName?: string
-  /** Set where `usedPercent` says 100 a little early. */
-  exactPercent?: number
 }
 
 export type UsageRateLimitSource = 'oauth' | 'cli' | 'web' | 'live-session'

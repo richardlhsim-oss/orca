@@ -15,6 +15,8 @@ const WEEKLY_WINDOW_MINUTES = 10_080
 const SESSION_WINDOW_MINUTES = 300
 
 export type AntigravityUsageBucket = RateLimitBucket & {
+  /** Set where `usedPercent` says 100 a little early. */
+  exactPercent?: number
   /** Stable agy id, such as gemini-weekly or 3p-5h. */
   id: string
 }
