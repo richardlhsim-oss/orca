@@ -1,3 +1,4 @@
+import { ArchivedRows } from '@/my-orca/archive/ArchivedRows'
 import { FolderMinus } from 'lucide-react'
 import { botRefKey } from '@/lib/bot-hosts'
 import { BotSidebarFilterHint } from './BotSidebarFilterHint'
@@ -372,6 +373,7 @@ export function SidebarBotsSectionContent({
                       }}
                     />
                   ) : null}
+                  <ArchivedRows entries={savedEntries} />
                   {unresolvedClaims.map(({ claim, bot }) => (
                     <BotWindowUnresolvedBotRow
                       key={`${claim.hostId}|${claim.botId}`}

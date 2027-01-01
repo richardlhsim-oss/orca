@@ -17,6 +17,7 @@ import {
   botAvatarBadgeCutout,
   useBotAvatarBadgeSleeping
 } from '../../avatars/bot-avatar-status-badge'
+import { archiveButton } from '@/my-orca/archive/ArchiveButton'
 import { BotBatchContextMenuContent } from '../ordering/BotBatchContextMenu'
 import { BotSidebarRowMenuContent } from './BotRowContextMenu'
 import { BOT_ROW_END_CLASS_NAME, BotRowText, type BotRowFold } from './BotRowText'
@@ -269,6 +270,7 @@ export function BotSidebarRow({
                           age
                         ),
                         badge: needsYou,
+                        archive: archiveButton({ key: entryKey, name }),
                         // Its picture alone says so; the fold control must too.
                         describedBy: badgeStatus === 'working' && !stopTip ? statusId : undefined,
                         fold

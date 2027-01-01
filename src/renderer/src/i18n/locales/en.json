@@ -37154,6 +37154,14 @@
     "noTypedSources": "No issues or pull requests yet"
   },
   "myOrca": {
+    "archive": {
+      "action": "Archive",
+      "label": "Archive {{name}}",
+      "done": "Archived",
+      "list": "Archived ({{total}})",
+      "restore": "Bring back {{name}}",
+      "restoreTip": "Bring back to the list"
+    },
     "needsYou": {
       "open": "Open item",
       "gone": "No longer needs you",

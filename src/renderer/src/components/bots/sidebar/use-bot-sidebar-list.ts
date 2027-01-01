@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useOptimistic } from 'react'
+import { useUnarchivedEntries } from '@/my-orca/archive/use-unarchived'
 import { usePublishedPendingBots } from '../needs-you/bot-needs-you-published'
 import { useShallow } from '@/store/shallow'
 import { botRefKey } from '@/lib/bot-hosts'
@@ -31,12 +32,13 @@ import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/wor
 
 const emptyIds: ReadonlySet<string> = new Set()
 export function useBotSidebarList(
-  savedEntries: BotSidebarSelectionEntry[],
+  allSavedEntries: BotSidebarSelectionEntry[],
   botWorkspaceId: string | null,
   activeWorkspaceId: string | null,
   tabScoped: boolean,
   foldersEnabled: boolean
 ) {
+  const savedEntries = useUnarchivedEntries(allSavedEntries)
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
   const poppedOutEntryKeys = useMemo(

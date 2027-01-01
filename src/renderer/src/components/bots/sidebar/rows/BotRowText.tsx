@@ -53,6 +53,7 @@ export function BotRowText({
   secondLineEnd = null,
   fold = null,
   menu = null,
+  archive = null,
   badge = null,
   describedBy
 }: {
@@ -64,22 +65,26 @@ export function BotRowText({
   /** A button, or only the arrow (`onToggle` left out) where the whole row folds. */
   fold?: BotRowFold | { open: boolean } | null
   menu?: React.ReactNode
+  /** The archive button, before the other controls. */
+  archive?: React.ReactNode
   /** What waits on the owner, in the time's place. Hover never covers it. */
   badge?: React.ReactNode
   /** The id of what else the fold control says, such as its picture's status. */
   describedBy?: string
 }): React.JSX.Element {
   const badgeId = useId()
-  const controls = fold !== null || menu !== null
+  const controls = fold !== null || menu !== null || archive !== null
   const underControls = controls && UNDER_CONTROLS
   const covered = cn(
     // Touch keeps the chevron on screen, so the text ends before it. The margin and padding keep
     // focus rings inside the mask.
     '-m-1 p-1 not-can-hover:pr-7',
     // Fades the text under the controls in place, so nothing moves.
-    menu
-      ? 'row-end-active:mask-[linear-gradient(to_left,transparent_48px,#000_60px)]'
-      : fold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
+    menu && archive
+      ? 'row-end-active:mask-[linear-gradient(to_left,transparent_74px,#000_86px)]'
+      : menu || archive
+        ? 'row-end-active:mask-[linear-gradient(to_left,transparent_48px,#000_60px)]'
+        : fold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
   )
   const nameLine = (
     <div className={cn('flex min-w-0 items-center gap-1.5', !controls && covered)}>
@@ -105,6 +110,9 @@ export function BotRowText({
   )
   const overlay = controls ? (
     <span className="absolute inset-y-0 right-0 flex items-center gap-1.5 can-hover:opacity-0 row-end-active:opacity-100">
+      {archive ? (
+        <span className="flex not-can-hover:not-has-focus-visible:sr-only">{archive}</span>
+      ) : null}
       {/* Touch opens the same menu with a long press on the row; a keyboard still reaches this one. */}
       {menu ? (
         <span className="flex not-can-hover:not-has-focus-visible:sr-only">{menu}</span>
@@ -113,7 +121,7 @@ export function BotRowText({
         <BotRowChevron
           fold={fold}
           describedBy={[describedBy, badge && badgeId].filter(Boolean).join(' ') || undefined}
-          besideMenu={menu !== null}
+          besideMenu={menu !== null || archive !== null}
           besideBadge={Boolean(badge)}
         />
       ) : null}

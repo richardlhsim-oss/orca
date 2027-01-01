@@ -1,3 +1,6 @@
+import { archiveButton } from '@/my-orca/archive/ArchiveButton'
+import { chatArchiveKey } from '@/my-orca/archive/archive-store'
+import { useUnarchivedChats } from '@/my-orca/archive/use-unarchived'
 import { useBotHostDown } from '@/lib/bot-host-views'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
@@ -156,7 +159,7 @@ export function BotSidebarChats({
   const { recent, older } = useBotSidebarOlderChats({
     bot,
     entryKey: botSidebarEntryKey(bot),
-    views: view.chats,
+    views: useUnarchivedChats(botSidebarEntryKey(bot), view.chats),
     readChats: chats,
     workspaces: allWorkspaces,
     workspaceChats,
@@ -383,6 +386,11 @@ function BotSidebarChat({
             value={waiting && !running ? null : beside}
             badge={waiting ? <BotNeedsYouBadge count={waiting} /> : null}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
+            archive={archiveButton({
+              key: chatArchiveKey(botSidebarEntryKey(bot), chat),
+              name: title,
+              botKey: botSidebarEntryKey(bot)
+            })}
             menu={
               botChatHasMenu(chat) ? (
                 <BotChatMoreButton
