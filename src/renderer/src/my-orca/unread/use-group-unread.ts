@@ -6,7 +6,7 @@ import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-
 import {
   groupCutOffs,
   turnTextSize,
-  writingTurn,
+  writingTurns,
   type GroupCutOffs,
   type GroupSessions
 } from './group-turn-text'
@@ -83,7 +83,10 @@ export function useGroupUnread({
   isVisible: boolean
   scrollRef: React.RefObject<HTMLElement | null>
   loadUntil: (reached: () => boolean) => void
-}): ChatUnread {
+}): ChatUnread & {
+  /** Messages following must not scroll past: the unread ones and those being written. */
+  unpassed: readonly string[]
+} {
   const marks = useAppStoreKey('settings', nativeChatMarksNewMessages)
   const chatKey = marks ? `group:${roomId}` : null
   const through = useReadRecord(chatKey)?.through[0] ?? 0
@@ -102,7 +105,7 @@ export function useGroupUnread({
       null,
     [scrollRef]
   )
-  const writing = useMemo(() => writingTurn(messages, sessions), [messages, sessions])
+  const writing = useMemo(() => writingTurns(messages, sessions), [messages, sessions])
   const tracked = useChatUnread({
     chatKey,
     chat,
@@ -119,7 +122,7 @@ export function useGroupUnread({
   useWatchedReply({
     chatKey,
     isShowing: isVisible,
-    running: writing,
+    running: writing.at(-1) ?? null,
     unread: tracked.unread,
     scrollRef,
     rowOf,
@@ -130,5 +133,5 @@ export function useGroupUnread({
       return turn ? turnTextSize(turn, sessions) : null
     }
   })
-  return tracked
+  return { ...tracked, unpassed: [...tracked.unread.map(({ key }) => key), ...writing] }
 }

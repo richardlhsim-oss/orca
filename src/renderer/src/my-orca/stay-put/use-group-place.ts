@@ -1,12 +1,14 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import type { BotGroupMessage } from '#shared/bots/groups/bot-group'
 import type { ReaderGesture } from '@/components/native-chat/viewport/scroll/native-chat-autoscroll'
-import type { ChatUnread } from '../unread/use-chat-unread'
+import type { useGroupUnread } from '../unread/use-group-unread'
 import type { MessageStart } from './follow-target'
 import { useSentNote } from './use-sent-note'
 
+type GroupUnread = ReturnType<typeof useGroupUnread>
+
 type Tracked = {
-  unread: ChatUnread
+  unread: GroupUnread
   scroller: HTMLElement | null
   noteSend: () => void
 }
@@ -16,7 +18,7 @@ function startsOf({ unread, scroller }: Tracked): MessageStart[] {
     return []
   }
   const top = scroller.getBoundingClientRect().top - scroller.scrollTop
-  return unread.unread.flatMap(({ key }) => {
+  return unread.unpassed.flatMap((key) => {
     const row = scroller.querySelector(`[data-group-turn="${CSS.escape(key)}"]`)
     return row ? [{ key, at: row.getBoundingClientRect().top - top }] : []
   })
@@ -53,7 +55,7 @@ export function useGroupTracking(
   }: {
     scrollRef: React.RefObject<HTMLElement | null>
     messages: readonly BotGroupMessage[]
-    unread: ChatUnread
+    unread: GroupUnread
   }
 ): boolean {
   const sentKeys = useMemo(
