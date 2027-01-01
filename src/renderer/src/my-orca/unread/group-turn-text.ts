@@ -70,11 +70,11 @@ export function groupCutOffs(
   return { withText, unknownFrom }
 }
 
-/** The replies being written in the room right now, from top to bottom. */
-export function writingTurns(
+/** The lowest reply being written in the room right now. */
+export function writingTurn(
   messages: readonly BotGroupMessage[],
   sessions: GroupSessions
-): string[] {
+): string | null {
   const isWriting = (turn: BotGroupTurn): boolean => {
     const read = sessions.get(turn.sessionId)?.groupTurnItems
     if (botGroupTurnHasSavedEnd(turn) || turn.revoked || !read) {
@@ -86,8 +86,5 @@ export function writingTurns(
       textSize(journalItems) > 0
     )
   }
-  return messages
-    .flatMap(({ turns }) => turns)
-    .filter(isWriting)
-    .map(({ operationId }) => operationId)
+  return messages.flatMap(({ turns }) => turns).findLast(isWriting)?.operationId ?? null
 }
