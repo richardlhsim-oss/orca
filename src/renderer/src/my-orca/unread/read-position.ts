@@ -18,18 +18,23 @@ export type LoadedChat = {
   openFrom: ReadOrder | null
   /** Its replies so far: not counted yet, but the owner may read them already. */
   running?: readonly string[]
+  /** Replies without an end yet. Their end can arrive late, behind what is settled by then. */
+  unfinished?: readonly string[]
   hasOlder: boolean
 }
 
-/** Everything up to `through` is read, except `unread`. Past it, only `seen` is read. */
+/** Everything up to `through` is read, except `unread` and `unfinished`. Past it, only `seen` is read. */
 export type ReadRecord = {
   through: ReadOrder
   seen: readonly string[]
   unread: readonly UnreadMessage[]
+  /** Replies that had no end when this was settled. */
+  unfinished?: readonly string[]
 }
 
 const BEFORE_EVERYTHING: ReadOrder = [-1, 0]
 const MAX_SEEN = 500
+const MAX_UNFINISHED = 100
 
 export function compareReadOrder(left: ReadOrder, right: ReadOrder): number {
   return left[0] - right[0] || left[1] - right[1]
@@ -77,10 +82,12 @@ export function unreadMessages(chat: LoadedChat, record: ReadRecord): readonly U
 function allUnread(chat: LoadedChat, record: ReadRecord): readonly UnreadMessage[] {
   const read = new Set(record.seen)
   const known = new Set(record.unread.map(({ key }) => key))
+  const late = new Set(record.unfinished)
   return [
     ...record.unread,
     ...chat.messages.filter(
-      ({ key, at }) => isAfter(at, record.through) && !read.has(key) && !known.has(key)
+      ({ key, at }) =>
+        (isAfter(at, record.through) || late.has(key)) && !read.has(key) && !known.has(key)
     )
   ].toSorted((left, right) => compareReadOrder(left.at, right.at))
 }
@@ -92,12 +99,13 @@ export function settleRecord(chat: LoadedChat, record: ReadRecord): ReadRecord {
   }
   const isSettled = (at: ReadOrder): boolean =>
     isAfter(at, record.through) && (!chat.openFrom || isAfter(chat.openFrom, at))
-  const settled = chat.messages.filter(({ at }) => isSettled(at))
+  const late = new Set(record.unfinished)
+  const settled = chat.messages.filter(({ key, at }) => isSettled(at) || late.has(key))
   const through = newest(
     [...settled.map(({ at }) => at), ...chat.own.filter(isSettled)],
     record.through
   )
-  if (compareReadOrder(through, record.through) === 0) {
+  if (settled.length === 0 && compareReadOrder(through, record.through) === 0) {
     return record
   }
   const passed = new Set(settled.map(({ key }) => key))
@@ -108,8 +116,17 @@ export function settleRecord(chat: LoadedChat, record: ReadRecord): ReadRecord {
       at
     })),
     // With no turn running, everything that could be read ahead is settled.
-    seen: chat.openFrom ? record.seen.filter((key) => !passed.has(key)) : []
+    seen: chat.openFrom ? record.seen.filter((key) => !passed.has(key)) : [],
+    ...stillUnfinished(chat, record)
   }
+}
+
+function stillUnfinished(chat: LoadedChat, record: ReadRecord): Pick<ReadRecord, 'unfinished'> {
+  const ended = new Set(chat.messages.map(({ key }) => key))
+  const unfinished = [...new Set([...(record.unfinished ?? []), ...(chat.unfinished ?? [])])]
+    .filter((key) => !ended.has(key))
+    .slice(-MAX_UNFINISHED)
+  return unfinished.length > 0 ? { unfinished } : {}
 }
 
 export function markRead(record: ReadRecord, keys: ReadonlySet<string>): ReadRecord {
@@ -137,7 +154,8 @@ export function markReadUpTo(
     unread: unreadMessages(chat, record)
       .filter(isLater)
       .map(({ key, at: place }) => ({ key, at: place })),
-    seen: [...new Set([...record.seen, ...readAhead.map(({ key }) => key)])].slice(-MAX_SEEN)
+    seen: [...new Set([...record.seen, ...readAhead.map(({ key }) => key)])].slice(-MAX_SEEN),
+    ...stillUnfinished(chat, record)
   }
 }
 

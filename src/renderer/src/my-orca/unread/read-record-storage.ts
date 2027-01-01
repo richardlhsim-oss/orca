@@ -28,14 +28,22 @@ function parse(raw: string | null): StoredRecord | null {
     return null
   }
   // My Orca 1 kept no list of unread messages.
-  const { through, seen, savedAt, unread = [] } = value
+  const { through, seen, savedAt, unread = [], unfinished } = value
   return isReadOrder(through) &&
     Array.isArray(seen) &&
     seen.every((key) => typeof key === 'string') &&
     Array.isArray(unread) &&
     unread.every(isUnreadMessage) &&
     typeof savedAt === 'number'
-    ? { through, seen, unread, savedAt }
+    ? {
+        through,
+        seen,
+        unread,
+        ...(Array.isArray(unfinished)
+          ? { unfinished: unfinished.filter((key) => typeof key === 'string') }
+          : {}),
+        savedAt
+      }
     : null
 }
 
@@ -44,7 +52,11 @@ export function loadReadRecord(
   storage: Storage = localStorage
 ): ReadRecord | null {
   const stored = parse(storage.getItem(PREFIX + chatKey))
-  return stored && { through: stored.through, seen: stored.seen, unread: stored.unread }
+  if (!stored) {
+    return null
+  }
+  const { savedAt: _, ...record } = stored
+  return record
 }
 
 export function saveReadRecord(

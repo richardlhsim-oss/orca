@@ -46,6 +46,17 @@ it('does not lose a reply that finishes after a later report arrived', () => {
   expect(keys(finished, settleRecord(finished, record))).toEqual(['m5'])
 })
 
+it('counts a reply whose end arrives after a newer message was settled', () => {
+  const start = { through: at(1), seen: [], unread: [] }
+  const sentMore = settleRecord(chat([], { own: [at(2), at(6)], unfinished: ['m5'] }), start)
+  expect(sentMore.through).toEqual(at(6))
+  const ended = chat([5], { own: [at(2), at(6)] })
+  expect(keys(ended, sentMore)).toEqual(['m5'])
+  const settled = settleRecord(ended, sentMore)
+  expect(keys(chat([], { oldest: at(1) }), settled)).toEqual(['m5'])
+  expect(keys(ended, settleRecord(ended, markRead(settled, new Set(['m5']))))).toEqual([])
+})
+
 it('settles nothing while unknown older messages are still on the host', () => {
   const record = { through: at(1), seen: [], unread: [] }
   const tail = chat([40, 50], { hasOlder: true })

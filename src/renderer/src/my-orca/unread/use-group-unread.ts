@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BotGroupMessage } from '#shared/bots/groups/bot-group'
+import { botGroupTurnHasSavedEnd } from '#shared/bots/groups/bot-group-turn-end'
 import { nativeChatMarksNewMessages } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import {
   groupCutOffs,
@@ -36,7 +37,12 @@ export function groupUnreadUnits(
       .filter((message) => message.author.kind === 'owner')
       .map((message): ReadOrder => [message.createdAt, 0]),
     oldest: first ? [first.createdAt, 0] : null,
-    openFrom: cutOffs.unknownFrom === null ? null : [cutOffs.unknownFrom, 0]
+    openFrom: cutOffs.unknownFrom === null ? null : [cutOffs.unknownFrom, 0],
+    unfinished: messages.flatMap(({ turns }) =>
+      turns
+        .filter((turn) => turn.endedAt === undefined && !botGroupTurnHasSavedEnd(turn))
+        .map(({ operationId }) => operationId)
+    )
   }
 }
 
