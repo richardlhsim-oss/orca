@@ -259,3 +259,19 @@ it('keeps what was read when a rewind starts a new journal', () => {
   before.close()
   expect(openChat(ROWS, false, undefined, 'claude:session::context-v1:b2:0').keys()).toEqual([])
 })
+
+it('does not count a reply that closing the app cut off after it was watched, unless more came', () => {
+  const size = 'reply-7'.length
+  const startAgain = (seen: number): unknown[] => {
+    localStorage.setItem(
+      'my-orca.watched:chat',
+      JSON.stringify({ key: 'reply-7', size: seen, recent: 0, run: 1 })
+    )
+    const chat = openChat()
+    const keys = chat.keys()
+    chat.close()
+    return keys
+  }
+  expect(startAgain(size - 1)).toEqual(ALL)
+  expect(startAgain(size)).toEqual(ALL.slice(0, -1))
+})

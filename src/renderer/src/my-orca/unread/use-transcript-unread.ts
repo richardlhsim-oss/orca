@@ -14,12 +14,17 @@ import { arrivedAt, chatUnreadUnits } from './chat-unread-units'
 import { cutOffReplies } from './cut-off-replies'
 import { compareReadOrder } from './read-position'
 import { useChatUnread, type ChatUnread } from './use-chat-unread'
+import { useWatchedReply } from './use-watched-reply'
 
 function noop(): void {}
 
 /** The /clears a tab has seen end its key, and a reopened tab counts them from 0 again. */
 function withoutClearCount(chatKey: string | null): string | null {
   return chatKey?.replace(/:\d+$/, ':0') ?? null
+}
+
+function textSize({ blocks }: NativeChatMessage): number {
+  return blocks.reduce((sum, block) => sum + (block.type === 'text' ? block.text.length : 0), 0)
 }
 
 /** Stands in for the official new-rows marker: the same line, above the oldest unread message. */
@@ -93,6 +98,18 @@ export function useTranscriptUnread({
     }
   })
   const { unread } = tracked
+  useWatchedReply({
+    chatKey: marks && hasJournal ? withoutClearCount(chatKey) : null,
+    isShowing,
+    running: writing,
+    unread,
+    scrollRef,
+    rowOf,
+    sizeOf: (key) => {
+      const slot = slots[nativeChatSlotIndexOf(slots, key)]
+      return slot?.kind === 'message' ? textSize(slot.message) : null
+    }
+  })
   const index = nativeChatSlotIndexOf(slots, unread[0]?.key)
   const lineKey = nativeChatSlotKeyAt(slots, index)
   const marker = useMemo<NativeChatNewRowsMarkerState | undefined>(
