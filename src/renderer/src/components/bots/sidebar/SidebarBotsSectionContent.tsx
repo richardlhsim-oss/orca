@@ -373,7 +373,7 @@ export function SidebarBotsSectionContent({
                       }}
                     />
                   ) : null}
-                  <ArchivedRows entries={savedEntries} />
+                  <ArchivedRows entries={savedEntries} permissions={list.permissions} />
                   {unresolvedClaims.map(({ claim, bot }) => (
                     <BotWindowUnresolvedBotRow
                       key={`${claim.hostId}|${claim.botId}`}

@@ -50,7 +50,7 @@ function ArchiveButton({ row }: { row: Archived }): React.JSX.Element {
           <Archive />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="right" sideOffset={8}>
+      <TooltipContent side="top" sideOffset={4}>
         {t('myOrca.archive.action', 'Archive')}
       </TooltipContent>
     </Tooltip>

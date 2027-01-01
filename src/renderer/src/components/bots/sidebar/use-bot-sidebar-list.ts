@@ -32,13 +32,12 @@ import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/wor
 
 const emptyIds: ReadonlySet<string> = new Set()
 export function useBotSidebarList(
-  allSavedEntries: BotSidebarSelectionEntry[],
+  savedEntries: BotSidebarSelectionEntry[],
   botWorkspaceId: string | null,
   activeWorkspaceId: string | null,
   tabScoped: boolean,
   foldersEnabled: boolean
 ) {
-  const savedEntries = useUnarchivedEntries(allSavedEntries)
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
   const poppedOutEntryKeys = useMemo(
@@ -109,13 +108,15 @@ export function useBotSidebarList(
       asleepIds.add(key)
     }
   }
-  const sorted = useBotSidebarArrangement(
-    savedEntries,
-    homeWorkers,
-    asleepIds,
-    sortSignals,
-    poppedOutEntryKeys,
-    { ignoreFilters: tabScoped, pinned: pinKeys }
+  const sorted = useUnarchivedEntries(
+    useBotSidebarArrangement(
+      savedEntries,
+      homeWorkers,
+      asleepIds,
+      sortSignals,
+      poppedOutEntryKeys,
+      { ignoreFilters: tabScoped, pinned: pinKeys }
+    )
   )
   const [preview, setPreview] = useOptimistic<{
     ids: readonly string[]

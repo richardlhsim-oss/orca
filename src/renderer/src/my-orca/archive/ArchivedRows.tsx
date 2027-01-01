@@ -1,21 +1,34 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Archive, ArchiveRestore, Bot, ChevronRight, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { BotNeedsYouBadge } from '@/components/bots/needs-you/BotNeedsYouBadge'
+import {
+  useFolderAttention,
+  type BotAskPanes
+} from '@/components/bots/folders/bot-folder-attention'
+import type { BotSidebarSelectionEntry } from '@/components/bots/sidebar/ordering/use-bot-sidebar-selection'
 import { restore, useArchived } from './archive-store'
 
-type Entry = { id: string } & (
-  | { kind: 'bot'; bot: { name: string } }
-  | { kind: 'group'; group: { name: string } }
-)
-
-/** The end of the Bots list: everything archived, folded behind one line, each with a button back. */
-export function ArchivedRows({ entries }: { entries: readonly Entry[] }): React.JSX.Element | null {
+/** The end of the Bots list: everything archived, folded behind one line, each with a button back.
+ *  The line still says how many of the archived bots' questions wait on the owner. */
+export function ArchivedRows({
+  entries,
+  permissions
+}: {
+  entries: readonly BotSidebarSelectionEntry[]
+  permissions: BotAskPanes
+}): React.JSX.Element | null {
   const t = useTranslate()
   const archived = useArchived()
   const [open, setOpen] = useState(false)
+  const putAway = useMemo(() => {
+    const keys = new Set(archived.map(({ key }) => key))
+    return entries.filter(({ id }) => keys.has(id))
+  }, [archived, entries])
+  const { count: needsYou } = useFolderAttention(putAway, permissions)
   const names = new Map(
     entries.map((entry) => [entry.id, entry.kind === 'bot' ? entry.bot.name : entry.group.name])
   )
@@ -37,6 +50,11 @@ export function ArchivedRows({ entries }: { entries: readonly Entry[] }): React.
         <ChevronRight className={cn('mr-0.5 size-3', open && 'rotate-90')} />
         <Archive className="mr-1 size-3" />
         {t('myOrca.archive.list', 'Archived ({{total}})', { total: String(rows.length) })}
+        {needsYou > 0 ? (
+          <span className="mr-1 ml-auto flex">
+            <BotNeedsYouBadge count={needsYou} />
+          </span>
+        ) : null}
       </Button>
       {open
         ? rows.map(({ key, name, botKey }) => {
@@ -66,7 +84,7 @@ export function ArchivedRows({ entries }: { entries: readonly Entry[] }): React.
                       <ArchiveRestore />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" sideOffset={8}>
+                  <TooltipContent side="top" sideOffset={4}>
                     {t('myOrca.archive.restoreTip', 'Bring back to the list')}
                   </TooltipContent>
                 </Tooltip>
