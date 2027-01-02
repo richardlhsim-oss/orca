@@ -230,17 +230,25 @@ it('reads a reply that came on screen without a scroll by the owner', () => {
   expect(chat.keys()).toEqual(['reply-0', 'reply-1', 'reply-2', 'reply-3'])
 })
 
-it('reads a reply whose text is on screen while its line of time and buttons is not', () => {
+it('reads a reply once the last line of its text can be read, though its time is in the fade', () => {
   const chat = openChat()
   const row = document.querySelector('[data-native-chat-row-key="reply-0"]')
-  const controls = document.createElement('div')
+  const scroller = document.querySelector<HTMLElement>('div:has(> [data-native-chat-window])')
+  scroller?.style.setProperty('--native-chat-dock-fade', '32px')
+  // The text, a gap of 14 px, then the line of time and buttons.
+  const part = (fromEnd: number, height: number): HTMLElement => {
+    const element = document.createElement('div')
+    element.getBoundingClientRect = () =>
+      new DOMRect(0, (row?.getBoundingClientRect().bottom ?? 0) - fromEnd, 700, height)
+    return element
+  }
+  const controls = part(20, 20)
   controls.setAttribute('data-native-chat-reply-actions', '')
-  controls.getBoundingClientRect = () =>
-    new DOMRect(0, (row?.getBoundingClientRect().bottom ?? 0) - 20, 700, 20)
-  row?.append(controls)
-  chat.ownerScrollsTo(startOf('reply-0') + 60 - VIEW - 35, 1100)
+  row?.append(part(60, 26), controls)
+  const end = startOf('reply-0') + 60 - VIEW
+  chat.ownerScrollsTo(end - 25, 1100)
   expect(chat.keys()).toEqual(ALL)
-  chat.ownerScrollsTo(startOf('reply-0') + 60 - VIEW - 15, 1100)
+  chat.ownerScrollsTo(end + 3, 1100)
   expect(chat.keys()).toEqual(ALL.slice(1))
   chat.close()
 })

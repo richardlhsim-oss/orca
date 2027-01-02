@@ -30,10 +30,13 @@ const NOTHING: readonly UnreadMessage[] = []
 /** Where a message's text ends: its line of time and buttons may already stand in the fade. */
 function endOf(row: HTMLElement): number {
   const { bottom } = row.getBoundingClientRect()
-  const controls = [...row.querySelectorAll('[data-native-chat-reply-actions]')]
-    .at(-1)
-    ?.getBoundingClientRect()
-  return controls?.height && controls.bottom >= bottom - EDGE_TOLERANCE_PX ? controls.top : bottom
+  const controls = [...row.querySelectorAll('[data-native-chat-reply-actions]')].at(-1)
+  const line = controls?.getBoundingClientRect()
+  if (!line?.height || line.bottom < bottom - EDGE_TOLERANCE_PX) {
+    return bottom
+  }
+  const text = controls?.previousElementSibling?.getBoundingClientRect()
+  return text?.height ? Math.min(text.bottom, line.top) : line.top
 }
 
 /** Another page or a dialog lies over the message's end; a floating button hides only a part of it. */
@@ -134,7 +137,8 @@ export function useChatUnread({
       return null
     }
     const view = scroller.getBoundingClientRect()
-    const bottom = view.bottom - nativeChatDockFade(scroller) + EDGE_TOLERANCE_PX
+    // Half way into the fade, the last line of a text can still be read.
+    const bottom = view.bottom - nativeChatDockFade(scroller) / 2 + 1
     const onScreen = new Set<string>()
     let hasCovered = false
     for (const key of [...unread.map((message) => message.key), ...readAhead]) {
