@@ -5,7 +5,8 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useMemo,
-  useRef
+  useRef,
+  useState
 } from 'react'
 import { useWindowedVirtualizer } from '@/lib/list-interaction/use-windowed-command-virtualizer'
 import {
@@ -18,6 +19,7 @@ import type { ProgrammaticScrollMarks } from '@/lib/list-interaction/virtualized
 import type { BotGroup } from '../../../../../shared/bots/groups/bot-group'
 import type { NativeChatMessage } from '../../../../../shared/native-chat/native-chat-types'
 import { MessageLine } from '@/my-orca/message-marks/MessageLine'
+import { openGroupPlace } from '@/my-orca/stay-put/open-group-place'
 import { useGroupReturn, type GroupReturn } from '@/my-orca/stay-put/use-group-return'
 import { MessageRow } from '../../native-chat/messages/rows/NativeChatMessageRow'
 import { measureNativeChatRowElement } from '../../native-chat/viewport/virtualization/use-native-chat-kept-row-sizes'
@@ -172,6 +174,8 @@ export function BotGroupMessageList({
   const readingAnchorMemory = useNativeChatViewMemory<BotGroupReadingAnchor>(
     'bot-group-reading-anchor'
   )
+  const placeKey = `${groupId}:${threadId ?? ''}`
+  const [beforeRestart] = useState(() => openGroupPlace.load(placeKey))
   const restoredAnchorRef = useRef(false)
   const latestAnchorRef = useRef<BotGroupReadingAnchor>({ atEnd: true })
   const latestMessagesRef = useRef(messages)
@@ -204,6 +208,9 @@ export function BotGroupMessageList({
               offsetInRow: Math.max(0, scrollTop - anchor.start)
             }
           : { atEnd: true }
+      if (!latestAnchorRef.current.atEnd) {
+        openGroupPlace.saveSoon(placeKey, latestAnchorRef.current)
+      }
     }
     // New rows below move the end away without a scroll.
     capture()
@@ -211,7 +218,7 @@ export function BotGroupMessageList({
     return () => {
       element.removeEventListener('scroll', capture)
     }
-  }, [isVisible, messages, scrollRef])
+  }, [isVisible, messages, placeKey, scrollRef])
 
   useGroupReturn(
     returnedToRef,
@@ -238,7 +245,7 @@ export function BotGroupMessageList({
       return
     }
     restoredAnchorRef.current = true
-    const saved = readingAnchorMemory.saved
+    const saved = readingAnchorMemory.saved ?? (beforeRestart && { atEnd: false, ...beforeRestart })
     if (!saved || saved.atEnd) {
       return
     }
@@ -258,6 +265,7 @@ export function BotGroupMessageList({
     latestAnchorRef.current = saved
   }, [
     attachedScrollElement,
+    beforeRestart,
     isVisible,
     leaveEnd,
     messages,
@@ -274,6 +282,7 @@ export function BotGroupMessageList({
     },
     [readingAnchorMemory]
   )
+  useEffect(() => () => openGroupPlace.leave(placeKey), [placeKey])
   const measureRow = useNativeChatRowMeasure(virtualizer, isVisible)
   useImperativeHandle(
     revealRef,
