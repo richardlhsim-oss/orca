@@ -20,10 +20,10 @@ import type {
   NativeChatTranscriptScroll,
   NativeChatTranscriptScrollOptions
 } from './native-chat-transcript-scroll-types'
-import { followedChats } from '@/my-orca/stay-put/followed-chats'
 import { createFollowStops } from '@/my-orca/stay-put/follow-target'
 import { announceLeftEnd } from '@/my-orca/stay-put/left-end'
 import { useStayPut } from '@/my-orca/stay-put/use-stay-put'
+import { isWatched } from '@/my-orca/stay-put/watched'
 import {
   nativeChatRowDrawnAbove,
   type NativeChatAlignEdge
@@ -215,6 +215,11 @@ export function useNativeChatTranscriptScroll({
         return false
       }
       clearForwardedScroll()
+      if (!opening.isOpen() && !isWatched(scrollRef.current)) {
+        place.remember(scrollRef.current, contentRef.current)
+        readerLeavesEnd()
+        return false
+      }
       place.dropRoom(scrollRef.current)
       let stopped = false
       performApplicationScroll(() => {
@@ -382,56 +387,39 @@ export function useNativeChatTranscriptScroll({
       ) {
         return
       }
-      if (followedChats.comeBack(transcriptKey)) {
-        const scroller = scrollRef.current
-        if (scroller) {
-          const above = scroller.getBoundingClientRect().top - scroller.scrollTop
-          stops.sort(unreadStarts?.() ?? [], element.getBoundingClientRect().top - above + inset)
-        }
-        followingRef.current = true
-        onReturnToEnd?.()
-        followTo()
-        return
-      }
       place.expect(scrollRef.current, element, nativeChatRowDrawnAbove(element) - inset)
       keepPlace()
     },
     [
       alignToViewportTop,
       clearForwardedScroll,
-      followTo,
       hand,
       keepPlace,
       onLeaveEnd,
-      onReturnToEnd,
       opening,
       place,
-      scrollRef,
-      stops,
-      transcriptKey,
-      unreadStarts
+      scrollRef
     ]
   )
 
   const committedTranscriptKeyRef = useRef(transcriptKey)
-  const noteFollowing = (): void =>
-    followedChats.leave(
-      committedTranscriptKeyRef.current,
-      followingRef.current && !opening.isOpen()
-    )
+  /** Replies that arrive while the owner is away wait below the line they left. */
+  const stopFollowingAway = (): void => {
+    if (followingRef.current && !opening.isOpen()) {
+      followingRef.current = false
+      detachedScrollTopRef.current = previousGeometryRef.current?.scrollTop ?? null
+    }
+  }
   useNativeChatViewDisconnect(() => {
-    noteFollowing()
+    stopFollowingAway()
     previousIsVisibleRef.current = isVisibleRef.current = false
     observeVisibility(false, false)
     takePendingApplicationGeometry?.()
   })
 
-  const leaveChat = useEffectEvent(noteFollowing)
+  const leaveChat = useEffectEvent(stopFollowingAway)
   useLayoutEffect(() => {
     const swapped = committedTranscriptKeyRef.current !== transcriptKey
-    if (swapped) {
-      leaveChat()
-    }
     committedTranscriptKeyRef.current = transcriptKey
     if (swapped) {
       opening.reset()
@@ -446,6 +434,7 @@ export function useNativeChatTranscriptScroll({
     if (isVisible !== previousIsVisibleRef.current || swapped) {
       clearForwardedScroll()
       if (!isVisible) {
+        leaveChat()
         takePendingApplicationGeometry?.()
       }
     }

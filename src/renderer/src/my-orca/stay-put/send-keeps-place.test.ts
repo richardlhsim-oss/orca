@@ -47,7 +47,8 @@ function openChat(startsAtUnread: number[] = []) {
       isWorking: false,
       showsTailRow: false,
       isVisible: true,
-      alignToViewportTop: noop,
+      alignToViewportTop: (row: HTMLElement, _edge?: unknown, inset = 0) =>
+        goTo(page.top + row.getBoundingClientRect().top + inset),
       isAlignPending: () => false,
       scrollToEnd: () => goTo(page.height),
       restoreScrollOffset: goTo,
@@ -143,6 +144,7 @@ describe('sending a message', () => {
   afterEach(() => {
     cleanup()
     resized.clear()
+    vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.useRealTimers()
   })
@@ -200,18 +202,37 @@ describe('sending a message', () => {
     expect(chat.top()).toBe(3080)
   })
 
-  it('never goes back to an unread message the owner had passed before leaving the chat', () => {
+  it('comes back to the line that was left, whatever is unread and whatever arrived', () => {
     const unread = [500, 2000]
     const chat = openChat(unread)
     chat.wheelTo(1000)
     chat.wheelTo(2400)
     chat.leave()
-    chat.slipTo(300)
+    // Until its row is drawn again, where a message begins is only an estimate.
+    unread[1] = 2450
     chat.comeBack(2000, 400)
-    chat.grow(2100)
+    unread[1] = 2000
+    chat.grow(0)
     expect(chat.top()).toBe(2400)
     unread.push(3080)
     chat.grow(2000)
-    expect(chat.top()).toBe(3080)
+    expect(chat.top()).toBe(2400)
+  })
+
+  it.each([
+    ['the window is minimized', () => vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)],
+    [
+      'a page lies over the chat',
+      () => vi.spyOn(document, 'elementFromPoint').mockReturnValue(document.createElement('div'))
+    ]
+  ])('stays on the line when a reply arrives while %s', (_, goAway) => {
+    const chat = openChat()
+    chat.wheelTo(1000)
+    chat.wheelTo(2400)
+    const away = goAway()
+    chat.grow(900)
+    away.mockRestore()
+    chat.grow(900)
+    expect(chat.top()).toBe(2400)
   })
 })

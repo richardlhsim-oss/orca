@@ -72,6 +72,13 @@ export function useStayPut({
     document.addEventListener('selectionchange', onSelect)
     window.addEventListener('pointerup', hand.letGo)
     window.addEventListener('pointercancel', hand.letGo)
+    // A minimized window draws nothing, so what arrived meanwhile would move the view on return.
+    const onHide = (): void => {
+      if (document.hidden && !opening.isOpen()) {
+        stop()
+      }
+    }
+    document.addEventListener('visibilitychange', onHide)
     const grown = new ResizeObserver(() => settle())
     if (contentRef.current) {
       grown.observe(contentRef.current)
@@ -83,11 +90,12 @@ export function useStayPut({
       pane.removeEventListener('paste', onType, true)
       pane.removeEventListener('drop', onType, true)
       document.removeEventListener('selectionchange', onSelect)
+      document.removeEventListener('visibilitychange', onHide)
       window.removeEventListener('pointerup', hand.letGo)
       window.removeEventListener('pointercancel', hand.letGo)
       grown.disconnect()
     }
-  }, [contentRef, hand, isVisible, scrollRef])
+  }, [contentRef, hand, isVisible, opening, scrollRef])
 
   return useMemo(() => ({ hand, place, opening }), [hand, opening, place])
 }
